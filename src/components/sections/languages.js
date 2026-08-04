@@ -1,5 +1,5 @@
 import React, { useState, useRef } from 'react';
-import { useStaticQuery, graphql } from 'gatsby';
+import { useStaticQuery, graphql, withPrefix } from 'gatsby';
 import { GatsbyImage, getImage } from 'gatsby-plugin-image';
 import styled from 'styled-components';
 import Globe from '../Globe'; // Verifique se o caminho está correto (Globe.js ou globe.js)
@@ -408,7 +408,7 @@ const Languages = () => {
       level: englishLevel,
       code: 'us',
       coords: [-71.0, 42.3], // Boston/Harvard
-      certification: 'https://media.licdn.com/dms/image/v2/D4D2DAQFRCxVrfXTt8Q/profile-treasury-document-images_1920/B4DZuQ0ZLRHwAs-/1/1767661213770?e=1771459200&v=beta&t=IaFGbQkI-BS-CcAWLXbr1DQQ6l9ivlhvyEsBsRPdCuU'
+      certification: withPrefix('/Cambridge - StatementOfResult.pdf')
     },
     {
       id: 'es',

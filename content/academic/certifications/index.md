@@ -14,6 +14,17 @@ certifications:
     url: "https://catalog-education.oracle.com/ords/certview/sharebadge?id=55A50580887F363548F72132F10F681DA739E5686C49A34B9CE572410E6797AD"
     badge: "oracle-agentic-ai-foundations-associate.png"
 
+  - name: "English – Cambridge First (CAE) C1"
+    code: "Score 177"
+    year: "2026"
+    provider: "Cambridge English"
+    url: "/Cambridge - StatementOfResult.pdf"
+    badge: "cambridge-badge.png"
+
+  - name: "Claude Courses"
+    year: "2026"
+    provider: "Anthropic"
+
   - name: "CS50's Introduction to Computer Science"
     code: "3d350461-b8d2-431b-85b3-2ce1ae1b2305"
     year: "2026"
@@ -48,11 +59,4 @@ certifications:
     provider: "Python Institute"
     url: "https://www.credly.com/badges/87b47645-d68b-47cb-93a9-dd9e5bb15b68/linked_in?t=rt5w33"
     badge: "pcap-python-associate.png"
-
-  - name: "English – Cambridge First (FCE) B2"
-    code: "Score 167"
-    year: "2022"
-    provider: "Cambridge English"
-    url: "https://media.licdn.com/dms/image/v2/D4D2DAQFRCxVrfXTt8Q/profile-treasury-document-images_1920/B4DZuQ0ZLRHwAs-/1/1767661213770?e=1771459200&v=beta&t=IaFGbQkI-BS-CcAWLXbr1DQQ6l9ivlhvyEsBsRPdCuU"
-    badge: "cambridge-badge.png"
 ---

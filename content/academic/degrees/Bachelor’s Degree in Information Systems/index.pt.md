@@ -9,16 +9,19 @@ tech:
   - Estruturas de Dados & Algoritmos
   - Sistemas de Banco de Dados
   - Engenharia de Software
-  - Redes de Computadores
   - Sistemas Operacionais
+  - Redes de Computadores
   - Desenvolvimento Web
+  - Business Intelligence
+  - Governança de TI
 lang: 'pt'
 ---
 
-Graduação abrangente focada no projeto, desenvolvimento e gestão de sistemas de informação em contextos organizacionais. Combina fundamentos técnicos sólidos com aplicação prática em cenários reais.
+Graduação na **Escola de Artes, Ciências e Humanidades (EACH)** da Universidade de São Paulo, uma das principais universidades de pesquisa da América Latina. Sistemas de Informação situa-se deliberadamente na interseção entre computação e gestão organizacional: um núcleo sólido de engenharia é somado à formação interdisciplinar da EACH — resolução de problemas, análise de dados e ciências humanas — formando profissionais capazes de traduzir necessidades de negócio em tecnologia que funciona na prática.
 
-- **Fundamentos da Computação:** Formação sólida em **Estruturas de Dados, Algoritmos e Matemática Discreta**, permitindo a resolução eficiente de problemas e o desenvolvimento de sistemas robustos.
-- **Desenvolvimento de Software:** Experiência prática com **princípios de Engenharia de Software**, incluindo arquitetura de sistemas, controle de versão e metodologias ágeis.
-- **Gestão de Dados:** Estudo aprofundado de **Sistemas de Banco de Dados**, abrangendo modelagem relacional, SQL e integridade de dados.
-- **Sistemas & Infraestrutura:** Compreensão de **Sistemas Operacionais e Redes de Computadores**, essenciais para aplicações escaláveis e confiáveis.
-- **Tecnologia Aplicada:** Foco em **Desenvolvimento Web e Sistemas de Informação**, conectando necessidades de negócio a soluções tecnológicas.
+- **Núcleo de Computação:** **Estruturas de Dados, Algoritmos e Matemática Discreta**, com ênfase em análise de complexidade e no projeto de soluções corretas e eficientes — não apenas funcionais.
+- **Engenharia de Software:** **Requisitos, arquitetura, padrões de projeto, testes e controle de versão** aplicados em projetos ágeis em equipe — construir software como produto colaborativo e sustentável.
+- **Dados & Informação:** De **modelagem relacional, SQL e integridade transacional** até **data warehousing, business intelligence e analytics** para apoio à decisão.
+- **Sistemas & Infraestrutura:** **Sistemas Operacionais, Redes de Computadores e arquiteturas distribuídas**, base para aplicações escaláveis, seguras e confiáveis.
+- **Negócios & Governança de TI:** **Modelagem de processos, gestão de projetos, economia e governança de TI** — o vocabulário necessário para converter necessidades organizacionais em requisitos técnicos.
+- **Design Centrado no Usuário:** **Interação Humano-Computador**, usabilidade e princípios de acessibilidade — projetar interfaces a partir de como as pessoas realmente trabalham.

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { useStaticQuery, graphql } from 'gatsby';
+import { useStaticQuery, graphql, withPrefix } from 'gatsby';
 import { GatsbyImage, getImage } from 'gatsby-plugin-image';
 import styled from 'styled-components';
 import { srConfig } from '@config';
@@ -232,10 +232,11 @@ const AcademicGrid = () => {
           certifications.map((cert, i) => {
             const { name, code, year, provider, url, badge } = cert;
             const badgeImage = badge ? getImage(badge) : null;
+            const resolvedUrl = url ? (/^https?:\/\//.test(url) ? url : withPrefix(url)) : null;
 
             return (
               <StyledCertItem key={i} ref={el => (revealCerts.current[i] = el)}>
-                {url && <a href={url} className="full-link" aria-label="Certificate Link" target="_blank" rel="noreferrer" />}
+                {resolvedUrl && <a href={resolvedUrl} className="full-link" aria-label="Certificate Link" target="_blank" rel="noreferrer" />}
 
                 {badgeImage ? (
                   <div className="cert-badge">
