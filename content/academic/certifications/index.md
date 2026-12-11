@@ -1,5 +1,12 @@
 ---
 certifications:
+  - name: "Claude Certified Associate – Foundations"
+    code: "CCAO-F"
+    year: "2026"
+    provider: "Anthropic"
+    url: "https://www.credly.com/badges/875478ac-5c02-4a8b-a310-301aab9a869d/"
+    badge: "claude-certified-associate-foundations.png"
+
   - name: "Oracle Fusion AI Agent Studio Certified Foundations Associate"
     code: "1Z0-1145-1"
     year: "2026"
