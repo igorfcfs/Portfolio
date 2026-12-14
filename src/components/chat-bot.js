@@ -617,7 +617,17 @@ const ChatBot = () => {
   const [streamingIdx, setStreamingIdx] = useState(-1);
   // Finished replies only, for screen readers: announcing the word-by-word
   // reveal would read out fragments of the same sentence over and over.
-  const [announcement, setAnnouncement] = useState('');
+  // Announced once, when a reply (or an error) arrives, as plain text; the
+  // counter remounts the node so an identical text is still re-announced.
+  const [announcement, setAnnouncement] = useState({ id: 0, text: '' });
+  const announce = text =>
+    setAnnouncement(prev => ({
+      id: prev.id + 1,
+      text: text
+        .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+        .replace(/[*_`#>]/g, '')
+        .replace(/^\s*[-+]\s+/gm, ''),
+    }));
   const [streamedText, setStreamedText] = useState('');
   const bottomRef = useRef(null);
   const inputRef = useRef(null);
@@ -659,7 +669,6 @@ const ChatBot = () => {
       } else {
         setStreamingIdx(-1);
         setStreamedText('');
-        setAnnouncement(fullText);
       }
     };
     streamTimer.current = setTimeout(step, 35);
@@ -715,12 +724,14 @@ const ChatBot = () => {
       // includes the user message), since the welcome message occupies index 0.
       const assistantIdx = updated.length;
       setMessages(prev => [...prev, { role: 'assistant', content: reply }]);
+      announce(reply);
       streamReply(reply, assistantIdx);
     } catch {
       setMessages(prev => [
         ...prev,
         { role: 'assistant', content: 'Connection error. Please try again.' },
       ]);
+      announce('Connection error. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -756,7 +767,7 @@ const ChatBot = () => {
               clip: 'rect(0 0 0 0)',
               whiteSpace: 'nowrap',
             }}>
-            {announcement}
+            <span key={announcement.id}>{announcement.text}</span>
           </div>
           <MessageList>
             {messages.map((m, i) => {

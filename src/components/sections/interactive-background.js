@@ -59,7 +59,7 @@ const InteractiveBackground = () => {
     const mouseRadius = 150;
 
     // Visitors who prefer less motion keep the static network, without drift,
-    // twinkle, explosions or scroll warp.
+    // twinkle or explosions.
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -77,7 +77,6 @@ const InteractiveBackground = () => {
     const ripples = [];
     const sparks = [];
     let particles = [];
-    let lastScrollY = window.scrollY;
 
     class Particle {
       constructor() {
@@ -86,7 +85,7 @@ const InteractiveBackground = () => {
         this.y = Math.random() * height;
         this.dx = Math.random() - 0.5;
         this.dy = Math.random() - 0.5;
-        // Extra velocity from explosions and scrolling; decays every frame.
+        // Extra velocity from explosions; decays every frame.
         this.vx = 0;
         this.vy = 0;
         this.twinklePhase = Math.random() * Math.PI * 2;
@@ -113,7 +112,7 @@ const InteractiveBackground = () => {
         this.vx *= 0.94;
         this.vy *= 0.94;
 
-        // Wrap around vertically (scroll warp pushes particles off-screen),
+        // Wrap around vertically (explosions can push particles off-screen),
         // bounce horizontally.
         if (this.x > width || this.x < 0) {
           this.dx = -this.dx;
@@ -193,19 +192,6 @@ const InteractiveBackground = () => {
         setTimeout(handlePointerLeave, 600);
       }
     };
-    // Scrolling drags the whole network with it, like a warp — the faster
-    // the scroll, the stronger the pull.
-    const handleScroll = () => {
-      const delta = window.scrollY - lastScrollY;
-      lastScrollY = window.scrollY;
-      if (prefersReducedMotion) {
-        return;
-      }
-      const push = Math.max(-25, Math.min(25, delta)) * -0.08;
-      particles.forEach(p => {
-        p.vy += push * (p.size / 2);
-      });
-    };
     const handleResize = () => {
       const previousWidth = width;
       resizeCanvas();
@@ -219,7 +205,6 @@ const InteractiveBackground = () => {
     window.addEventListener('pointermove', handlePointerMove, { passive: true });
     window.addEventListener('pointerdown', handlePointerDown, { passive: true });
     document.addEventListener('pointerleave', handlePointerLeave);
-    window.addEventListener('scroll', handleScroll, { passive: true });
     window.addEventListener('resize', handleResize);
 
     // Three soft colour blobs drifting slowly behind everything.
@@ -380,7 +365,6 @@ const InteractiveBackground = () => {
       window.removeEventListener('pointermove', handlePointerMove);
       window.removeEventListener('pointerdown', handlePointerDown);
       document.removeEventListener('pointerleave', handlePointerLeave);
-      window.removeEventListener('scroll', handleScroll);
       window.removeEventListener('resize', handleResize);
       cancelAnimationFrame(animationFrameId);
       observer.disconnect();
