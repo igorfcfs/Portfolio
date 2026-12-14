@@ -358,7 +358,9 @@ const InteractiveBackground = () => {
       if (document.hidden) {
         return;
       }
-      time += 0.016;
+      if (!prefersReducedMotion) {
+        time += 0.016;
+      }
       ctx.clearRect(0, 0, width, height);
       drawAurora();
       drawCursorGlow();

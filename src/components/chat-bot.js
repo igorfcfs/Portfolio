@@ -615,6 +615,9 @@ const ChatBot = () => {
   const [loading, setLoading] = useState(false);
   const [showSuggestions, setShowSuggestions] = useState(true);
   const [streamingIdx, setStreamingIdx] = useState(-1);
+  // Finished replies only, for screen readers: announcing the word-by-word
+  // reveal would read out fragments of the same sentence over and over.
+  const [announcement, setAnnouncement] = useState('');
   const [streamedText, setStreamedText] = useState('');
   const bottomRef = useRef(null);
   const inputRef = useRef(null);
@@ -656,6 +659,7 @@ const ChatBot = () => {
       } else {
         setStreamingIdx(-1);
         setStreamedText('');
+        setAnnouncement(fullText);
       }
     };
     streamTimer.current = setTimeout(step, 35);
@@ -742,7 +746,19 @@ const ChatBot = () => {
             </button>
           </PanelHeader>
 
-          <MessageList aria-live="polite">
+          <div
+            aria-live="polite"
+            style={{
+              position: 'absolute',
+              width: 1,
+              height: 1,
+              overflow: 'hidden',
+              clip: 'rect(0 0 0 0)',
+              whiteSpace: 'nowrap',
+            }}>
+            {announcement}
+          </div>
+          <MessageList>
             {messages.map((m, i) => {
               const isLast = i === messages.length - 1;
               const content = i === streamingIdx ? streamedText : m.content;

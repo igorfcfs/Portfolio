@@ -123,6 +123,7 @@ const StyledOverlay = styled.div`
 const Lightbox = ({ images, startIndex = 0, title = '', onClose }) => {
   const [index, setIndex] = useState(startIndex);
   const closeRef = useRef(null);
+  const overlayRef = useRef(null);
   const touchStartX = useRef(null);
   const count = images.length;
 
@@ -137,7 +138,22 @@ const Lightbox = ({ images, startIndex = 0, title = '', onClose }) => {
     }
 
     const onKey = e => {
-      if (e.key === 'Escape') {
+      if (e.key === 'Tab' && overlayRef.current) {
+        // Keep keyboard focus inside the dialog.
+        const focusable = overlayRef.current.querySelectorAll('button');
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        } else if (!overlayRef.current.contains(document.activeElement)) {
+          e.preventDefault();
+          first.focus();
+        }
+      } else if (e.key === 'Escape') {
         onClose();
       } else if (e.key === 'ArrowRight') {
         go(1);
@@ -159,6 +175,7 @@ const Lightbox = ({ images, startIndex = 0, title = '', onClose }) => {
 
   return createPortal(
     <StyledOverlay
+      ref={overlayRef}
       role="dialog"
       aria-modal="true"
       aria-label={title}

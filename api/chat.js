@@ -97,12 +97,11 @@ const ALLOWED_ORIGINS = [
   'http://localhost:9000',
 ];
 
-const isValidMessage = m =>
+const isWellFormed = m =>
   m &&
   (m.role === 'user' || m.role === 'assistant') &&
   typeof m.content === 'string' &&
-  m.content.trim().length > 0 &&
-  m.content.length <= MAX_MESSAGE_CHARS;
+  m.content.trim().length > 0;
 
 // Core logic, framework-agnostic so it can be reused by the local dev server.
 // Returns { status, payload } — the caller is responsible for sending it.
@@ -118,17 +117,24 @@ async function generateReply({ messages, locale }) {
     return { status: 400, payload: { error: 'messages array required' } };
   }
 
-  // Keep the most recent turns; Gemini needs the conversation to start with a user turn.
-  let recent = messages.slice(-MAX_MESSAGES);
-  if (!recent.every(isValidMessage)) {
+  if (!messages.every(isWellFormed)) {
     return { status: 400, payload: { error: 'invalid message' } };
   }
-  while (recent.length && recent[0].role !== 'user') {
-    recent = recent.slice(1);
+  // Only the visitor's newest question is held to the size cap; older turns
+  // (including the model's own long replies echoed back by the client) are
+  // trimmed instead of rejected, so a long conversation never gets stuck.
+  const latest = messages[messages.length - 1];
+  if (latest.role !== 'user' || latest.content.length > MAX_MESSAGE_CHARS) {
+    return { status: 400, payload: { error: 'message too long' } };
   }
-  const totalChars = recent.reduce((sum, m) => sum + m.content.length, 0);
-  if (!recent.length || totalChars > MAX_TOTAL_CHARS) {
-    return { status: 400, payload: { error: 'conversation too long' } };
+  let recent = messages
+    .slice(-MAX_MESSAGES)
+    .map(m => ({ role: m.role, content: m.content.slice(0, MAX_MESSAGE_CHARS * 2) }));
+  const total = list => list.reduce((sum, m) => sum + m.content.length, 0);
+  // Drop the oldest turns until the history fits, and make sure the
+  // conversation starts with a user turn, as Gemini requires.
+  while (recent.length > 1 && (total(recent) > MAX_TOTAL_CHARS || recent[0].role !== 'user')) {
+    recent = recent.slice(1);
   }
 
   // Convert chat history to Gemini format

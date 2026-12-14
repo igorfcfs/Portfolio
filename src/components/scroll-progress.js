@@ -25,7 +25,7 @@ const ScrollProgress = () => {
     const update = () => {
       frame = null;
       const max = document.documentElement.scrollHeight - window.innerHeight;
-      const progress = max > 0 ? window.scrollY / max : 0;
+      const progress = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
       if (barRef.current) {
         barRef.current.style.transform = `scaleX(${progress})`;
       }
