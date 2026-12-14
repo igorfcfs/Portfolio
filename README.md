@@ -1,8 +1,8 @@
 # Igor Fernando Casita — Portfolio
 
-Personal portfolio and blog for Igor Fernando Casita, built with [Gatsby](https://www.gatsbyjs.org/) 3, React 17 and styled-components. It started as a fork of Brittany Chiang's [v4](https://github.com/bchiang7/v4) template and has since been extended with trilingual content (EN/PT/ES), an academic/career timeline, a blog ("Pensieve"), an interactive globe, and a light/dark theme system driven from a single color file.
+Personal portfolio and blog for Igor Fernando Casita, built with [Gatsby](https://www.gatsbyjs.org/) 5, React 18 and styled-components. It started as a fork of Brittany Chiang's [v4](https://github.com/bchiang7/v4) template and has since been extended with trilingual content (EN/PT/ES), an academic/career timeline, a blog ("Pensieve"), an interactive globe, and a light/dark theme system driven from a single color file.
 
-Live site: https://igorfcfs.github.io/Portfolio
+Live site: https://igorcasita.com (Vercel, deployed from `main`; includes the AI chat). A static copy without the chat can still be published to GitHub Pages with `npm run deploy`.
 
 ## Credits
 
@@ -22,7 +22,7 @@ The layout and visual language started from Brittany Chiang's [v4](https://githu
 
 ### Requirements
 
-- Node — the version is pinned in `.nvmrc` (currently `14.16.0`). Run `nvm install && nvm use` if you use [nvm](https://github.com/nvm-sh/nvm).
+- Node — the version is pinned in `.nvmrc` (currently `24.18.0`). Run `nvm install && nvm use` if you use [nvm](https://github.com/nvm-sh/nvm).
 - Yarn — the project is set up with `yarn.lock`; install with `yarn`, not `npm install`, to avoid a mismatched lockfile.
 
 ### Install

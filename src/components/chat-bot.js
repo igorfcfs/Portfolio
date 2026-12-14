@@ -324,11 +324,11 @@ const Bubble = styled.div`
 
   strong {
     font-weight: 600;
-    color: ${({ role }) => (role === 'user' ? 'inherit' : 'var(--white)')};
+    color: ${({ $role }) => ($role === 'user' ? 'inherit' : 'var(--white)')};
   }
 
   a {
-    color: ${({ role }) => (role === 'user' ? 'var(--navy)' : 'var(--accent)')};
+    color: ${({ $role }) => ($role === 'user' ? 'var(--navy)' : 'var(--accent)')};
     text-decoration: underline;
   }
 
@@ -351,12 +351,12 @@ const Bubble = styled.div`
       content: '▹';
       position: absolute;
       left: 0;
-      color: ${({ role }) => (role === 'user' ? 'var(--navy)' : 'var(--accent)')};
+      color: ${({ $role }) => ($role === 'user' ? 'var(--navy)' : 'var(--accent)')};
     }
   }
 
-  ${({ role }) =>
-    role === 'user'
+  ${({ $role }) =>
+    $role === 'user'
       ? css`
           align-self: flex-end;
           background: var(--accent);
@@ -742,14 +742,14 @@ const ChatBot = () => {
             </button>
           </PanelHeader>
 
-          <MessageList>
+          <MessageList aria-live="polite">
             {messages.map((m, i) => {
               const isLast = i === messages.length - 1;
               const content = i === streamingIdx ? streamedText : m.content;
               return (
                 <Bubble
                   key={i}
-                  role={m.role}
+                  $role={m.role}
                   ref={isLast && m.role === 'assistant' ? newMsgRef : null}>
                   {m.role === 'assistant' ? <MarkdownContent text={content} /> : m.content}
                 </Bubble>

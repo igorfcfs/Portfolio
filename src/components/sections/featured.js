@@ -1,11 +1,12 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useStaticQuery, graphql } from 'gatsby';
 import { GatsbyImage, getImage } from 'gatsby-plugin-image';
 import styled from 'styled-components';
 import sr from '@utils/sr';
 import { srConfig } from '@config';
 import { Icon } from '@components/icons';
-import { usePrefersReducedMotion } from '@hooks';
+import { usePrefersReducedMotion, useScrollTilt } from '@hooks';
+import Lightbox from '../lightbox';
 // 1. Importar useIntl
 import { FormattedMessage, useIntl } from 'gatsby-plugin-intl';
 
@@ -27,6 +28,12 @@ const StyledProject = styled.li`
 
   @media (max-width: 768px) {
     ${({ theme }) => theme.mixins.boxShadow};
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid var(--glass-border);
+    border-radius: calc(var(--border-radius) * 2);
+    background-color: var(--light-navy);
   }
 
   &:not(:last-of-type) {
@@ -106,14 +113,13 @@ const StyledProject = styled.li`
       display: flex;
       flex-direction: column;
       justify-content: center;
-      height: 100%;
       grid-column: 1 / -1;
-      padding: 40px 40px 30px;
+      padding: 28px 28px 20px;
       z-index: 5;
     }
 
     @media (max-width: 480px) {
-      padding: 30px 25px 20px;
+      padding: 22px 20px 16px;
     }
   }
 
@@ -135,21 +141,6 @@ const StyledProject = styled.li`
 
     @media (max-width: 768px) {
       color: var(--white);
-
-      a {
-        position: static;
-
-        &:before {
-          content: '';
-          display: block;
-          position: absolute;
-          z-index: 0;
-          width: 100%;
-          height: 100%;
-          top: 0;
-          left: 0;
-        }
-      }
     }
   }
 
@@ -243,50 +234,110 @@ const StyledProject = styled.li`
   }
 
   .project-image {
-    ${({ theme }) => theme.mixins.boxShadow};
     grid-column: 6 / -1;
     grid-row: 1 / -1;
     position: relative;
     z-index: 1;
-    border-radius: var(--border-radius);
+    perspective: 1400px;
 
     @media (max-width: 768px) {
+      order: -1;
       grid-column: 1 / -1;
-      height: 100%;
-      opacity: 0.25;
+      perspective: 900px;
+    }
+  }
+
+  /* Scroll turns the screenshot in 3D (--scroll-progress comes from
+     useScrollTilt); the pointer adds its own tilt on top (--hover-rx/ry). */
+  .project-image-inner {
+    ${({ theme }) => theme.mixins.boxShadow};
+    position: relative;
+    display: block;
+    width: 100%;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    border-radius: var(--border-radius);
+    background: none;
+    cursor: zoom-in;
+    transform: rotateY(
+        calc(var(--scroll-progress, 0) * var(--tilt-dir, 1) * 16deg + var(--hover-ry, 0deg))
+      )
+      rotateX(calc(var(--scroll-progress, 0) * -10deg + var(--hover-rx, 0deg)));
+    transform-style: preserve-3d;
+    transition: transform 0.15s ease-out, box-shadow 0.3s var(--easing);
+    will-change: transform;
+
+    @media (max-width: 768px) {
+      border-radius: 0;
+      box-shadow: none;
+      transform: rotateX(calc(var(--scroll-progress, 0) * -8deg));
     }
 
-    a {
-      display: block;
-      width: 100%;
-      height: 100%;
-      border-radius: var(--border-radius);
-      overflow: hidden;
-      vertical-align: middle;
-      transition: var(--transition);
+    /* Glare that follows the pointer */
+    &:after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      background: radial-gradient(
+        circle at var(--glare-x, 50%) var(--glare-y, 50%),
+        var(--accent-tint-30),
+        transparent 55%
+      );
+      opacity: 0;
+      transition: opacity 0.3s ease;
+      pointer-events: none;
+    }
 
-      &:hover,
-      &:focus {
-        outline: 0;
-        box-shadow: 0 20px 30px -15px var(--navy-shadow), 0 0 0 3px var(--accent-tint);
+    &:hover,
+    &:focus-visible {
+      outline: 0;
+      box-shadow: 0 30px 60px -20px var(--navy-shadow), 0 0 0 2px var(--accent-tint-50),
+        0 0 40px var(--pink-tint-40);
 
-        .img {
-          filter: none;
-        }
+      &:after {
+        opacity: 1;
+      }
+
+      .img {
+        filter: none;
+        transform: scale(1.04);
+      }
+
+      .project-gallery-chip {
+        border-color: var(--accent);
+        color: var(--accent);
       }
     }
 
     .img {
+      display: block;
       border-radius: var(--border-radius);
       filter: grayscale(15%) contrast(1.02);
-      transition: var(--transition);
+      transition: filter 0.4s var(--easing), transform 0.6s var(--easing);
 
       @media (max-width: 768px) {
-        object-fit: cover;
-        width: auto;
-        height: 100%;
+        border-radius: 0;
+        filter: none;
       }
     }
+  }
+
+  .project-gallery-chip {
+    position: absolute;
+    right: 12px;
+    bottom: 12px;
+    z-index: 3;
+    padding: 6px 12px;
+    border: 1px solid var(--glass-border);
+    border-radius: 999px;
+    background: var(--nav-bg);
+    backdrop-filter: blur(6px);
+    color: var(--lightest-slate);
+    font-family: var(--font-mono);
+    font-size: var(--fz-xxs);
+    transition: var(--transition);
   }
 `;
 
@@ -304,6 +355,18 @@ const Featured = () => {
               cover {
                 childImageSharp {
                   gatsbyImageData(width: 700, placeholder: BLURRED, formats: [AUTO, WEBP, AVIF])
+                }
+              }
+              # Lightbox versions at the source's own resolution (no width:
+              # asking for more pixels than the file has yields a broken URL).
+              coverFull: cover {
+                childImageSharp {
+                  gatsbyImageData(placeholder: BLURRED, formats: [AUTO, WEBP])
+                }
+              }
+              gallery {
+                childImageSharp {
+                  gatsbyImageData(placeholder: BLURRED, formats: [AUTO, WEBP])
                 }
               }
               tech
@@ -330,7 +393,31 @@ const Featured = () => {
 
   const revealTitle = useRef(null);
   const revealProjects = useRef([]);
+  const revealImages = useRef([]);
   const prefersReducedMotion = usePrefersReducedMotion();
+  const [lightbox, setLightbox] = useState(null);
+
+  useScrollTilt(revealImages, !prefersReducedMotion);
+
+  // Pointer tilt + glare position, written as CSS variables (no re-render).
+  const handleTilt = e => {
+    if (prefersReducedMotion || e.pointerType !== 'mouse') {
+      return;
+    }
+    const el = e.currentTarget;
+    const rect = el.getBoundingClientRect();
+    const x = (e.clientX - rect.left) / rect.width;
+    const y = (e.clientY - rect.top) / rect.height;
+    el.style.setProperty('--hover-ry', `${(x - 0.5) * 14}deg`);
+    el.style.setProperty('--hover-rx', `${(0.5 - y) * 10}deg`);
+    el.style.setProperty('--glare-x', `${x * 100}%`);
+    el.style.setProperty('--glare-y', `${y * 100}%`);
+  };
+  const resetTilt = e => {
+    const el = e.currentTarget;
+    el.style.setProperty('--hover-ry', '0deg');
+    el.style.setProperty('--hover-rx', '0deg');
+  };
 
   useEffect(() => {
     if (prefersReducedMotion) {
@@ -351,15 +438,19 @@ const Featured = () => {
         {featuredProjects &&
           featuredProjects.map(({ node }, i) => {
             const { frontmatter, html } = node;
-            const { external, title, tech, github, cover, cta } = frontmatter;
+            const { external, title, tech, github, cover, coverFull, gallery, cta } = frontmatter;
             const image = getImage(cover);
+            const galleryImages = [coverFull, ...(gallery || [])]
+              .map(file => getImage(file))
+              .filter(Boolean)
+              .map((img, n) => ({ image: img, alt: `${title} — ${n + 1}` }));
 
             return (
               <StyledProject key={i} ref={el => (revealProjects.current[i] = el)}>
                 <div className="project-content">
                   <div>
                     <p className="project-overline">
-                        <FormattedMessage id="featured_overline" defaultMessage="Featured Project" />
+                      <FormattedMessage id="featured_overline" defaultMessage="Featured Project" />
                     </p>
 
                     <h3 className="project-title">
@@ -400,14 +491,41 @@ const Featured = () => {
                 </div>
 
                 <div className="project-image">
-                  <a href={external ? external : github ? github : '#'}>
+                  <button
+                    type="button"
+                    className="project-image-inner"
+                    ref={el => (revealImages.current[i] = el)}
+                    style={{ '--tilt-dir': i % 2 === 0 ? 1 : -1 }}
+                    onPointerMove={handleTilt}
+                    onPointerLeave={resetTilt}
+                    onClick={() => setLightbox({ images: galleryImages, title })}
+                    aria-label={intl.formatMessage(
+                      { id: 'featured_gallery_label', defaultMessage: 'Open {title} images' },
+                      { title },
+                    )}>
                     <GatsbyImage image={image} alt={title} className="img" />
-                  </a>
+                    <span className="project-gallery-chip" aria-hidden="true">
+                      ⤢{' '}
+                      <FormattedMessage
+                        id="featured_gallery"
+                        defaultMessage="{count, plural, one {View image} other {View # images}}"
+                        values={{ count: galleryImages.length }}
+                      />
+                    </span>
+                  </button>
                 </div>
               </StyledProject>
             );
           })}
       </StyledProjectsGrid>
+
+      {lightbox && (
+        <Lightbox
+          images={lightbox.images}
+          title={lightbox.title}
+          onClose={() => setLightbox(null)}
+        />
+      )}
     </section>
   );
 };

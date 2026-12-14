@@ -5,6 +5,7 @@ import { Head, Loader, Nav, Social, Email, Footer } from '@components';
 import { GlobalStyle, theme } from '@styles';
 import InteractiveBackground from './sections/interactive-background';
 import ChatBot from './chat-bot';
+import ScrollProgress from './scroll-progress';
 
 const StyledContent = styled.div`
   display: flex;
@@ -14,17 +15,9 @@ const StyledContent = styled.div`
 
 const Layout = ({ children, location }) => {
   const path = location.pathname;
-  const isHome = path === '/' ||                       // Local raiz
-                 path === '/en/' || path === '/en' ||  // Local Inglês
-                 path === '/pt/' || path === '/pt' ||  // Local Português
-                 path === '/zh/' || path === '/zh' ||  // Local Mandarim
-                 path === '/Portfolio/' ||             // Prod raiz
-                 path === '/Portfolio/en/' ||          // Prod Inglês
-                 path === '/Portfolio/pt/' ||          // Prod Português
-                 path === '/Portfolio/zh/' ||          // Prod Mandarim
-                 path.includes('/Portfolio/en') ||     // Garantia extra
-                 path.includes('/Portfolio/pt') ||     // Garantia extra
-                 path.includes('/Portfolio/zh');       // Garantia extra
+  // Home = site root or a locale root, with or without the GitHub Pages
+  // `/Portfolio` prefix (e.g. `/`, `/es/`, `/Portfolio/pt`).
+  const isHome = /^(\/Portfolio)?\/?((en|pt|es|zh)\/?)?$/.test(path);
   const [isLoading, setIsLoading] = useState(isHome);
 
   // Sets target="_blank" rel="noopener noreferrer" on external links
@@ -77,6 +70,7 @@ const Layout = ({ children, location }) => {
             <Loader finishLoading={() => setIsLoading(false)} />
           ) : (
             <StyledContent>
+              <ScrollProgress />
               <Nav isHome={isHome} />
               <Social isHome={isHome} />
               <Email isHome={isHome} />
