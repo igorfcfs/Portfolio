@@ -247,8 +247,10 @@ const StyledProject = styled.li`
     }
   }
 
-  /* Scroll turns the screenshot in 3D (--scroll-progress comes from
-     useScrollTilt); the pointer adds its own tilt on top (--hover-rx/ry). */
+  /* The pointer tilts the card a little (--hover-rx/ry). Scrolling slides
+     the strip of the project's images sideways: --scroll-progress (from
+     useScrollTilt) runs -1..1 while the card crosses the screen; the hook
+     turns it into --slide, and the strip moves one whole image at a time. */
   .project-image-inner {
     ${({ theme }) => theme.mixins.boxShadow};
     position: relative;
@@ -260,10 +262,7 @@ const StyledProject = styled.li`
     border-radius: var(--border-radius);
     background: none;
     cursor: zoom-in;
-    transform: rotateY(
-        calc(var(--scroll-progress, 0) * var(--tilt-dir, 1) * 16deg + var(--hover-ry, 0deg))
-      )
-      rotateX(calc(var(--scroll-progress, 0) * -10deg + var(--hover-rx, 0deg)));
+    transform: rotateY(var(--hover-ry, 0deg)) rotateX(var(--hover-rx, 0deg));
     transform-style: preserve-3d;
     transition: transform 0.15s ease-out, box-shadow 0.3s var(--easing);
     will-change: transform;
@@ -271,7 +270,7 @@ const StyledProject = styled.li`
     @media (max-width: 768px) {
       border-radius: 0;
       box-shadow: none;
-      transform: rotateX(calc(var(--scroll-progress, 0) * -8deg));
+      transform: none;
     }
 
     /* Glare that follows the pointer */
@@ -311,8 +310,47 @@ const StyledProject = styled.li`
       }
     }
 
+    .strip-window {
+      display: block;
+      position: relative;
+      aspect-ratio: 16 / 10;
+      overflow: hidden;
+      background: var(--light-navy);
+    }
+
+    .strip {
+      display: flex;
+      height: 100%;
+      width: calc(var(--n, 1) * 100%);
+      transform: translate3d(calc(var(--slide, 0) * -100% / var(--n, 1)), 0, 0);
+      transition: transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+      will-change: transform;
+    }
+
+    .slide {
+      display: block;
+      flex: 1 1 0;
+      height: 100%;
+      min-width: 0;
+    }
+
+    .strip-progress {
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      z-index: 3;
+      height: 3px;
+      width: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--pink));
+      transform: scaleX(calc((var(--slide, 0) + 1) / var(--n, 1)));
+      transform-origin: left center;
+      transition: transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
     .img {
       display: block;
+      width: 100%;
+      height: 100%;
       border-radius: var(--border-radius);
       filter: grayscale(15%) contrast(1.02);
       transition: filter 0.4s var(--easing), transform 0.6s var(--easing);
@@ -396,6 +434,31 @@ const Featured = () => {
   const revealImages = useRef([]);
   const prefersReducedMotion = usePrefersReducedMotion();
   const [lightbox, setLightbox] = useState(null);
+  // Strip images after the first only load once their card is close to
+  // the screen; lazy loading alone never fetches them, because they sit
+  // sideways outside the card's clipped window.
+  const [nearStrips, setNearStrips] = useState({});
+
+  useEffect(() => {
+    const elements = revealImages.current.filter(Boolean);
+    if (!elements.length || typeof IntersectionObserver === 'undefined') {
+      return undefined;
+    }
+    const observer = new IntersectionObserver(
+      entries => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            const index = elements.indexOf(entry.target);
+            setNearStrips(prev => (prev[index] ? prev : { ...prev, [index]: true }));
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      { rootMargin: '600px 0px' },
+    );
+    elements.forEach(el => observer.observe(el));
+    return () => observer.disconnect();
+  }, []);
 
   useScrollTilt(revealImages, !prefersReducedMotion);
 
@@ -494,16 +557,38 @@ const Featured = () => {
                   <button
                     type="button"
                     className="project-image-inner"
+                    data-slides={galleryImages.length}
                     ref={el => (revealImages.current[i] = el)}
-                    style={{ '--tilt-dir': i % 2 === 0 ? 1 : -1 }}
                     onPointerMove={handleTilt}
                     onPointerLeave={resetTilt}
                     onClick={() => setLightbox({ images: galleryImages, title })}
                     aria-label={intl.formatMessage(
                       { id: 'featured_gallery_label', defaultMessage: 'Open {title} images' },
                       { title },
-                    )}>
-                    <GatsbyImage image={image} alt={title} className="img" />
+                    )}
+                  >
+                    {galleryImages.length > 1 ? (
+                      <span className="strip-window" style={{ '--n': galleryImages.length }}>
+                        <span className="strip">
+                          {galleryImages.map((g, n) => (
+                            <span className="slide" key={n}>
+                              {(n === 0 || nearStrips[i]) && (
+                                <GatsbyImage
+                                  image={g.image}
+                                  alt={n === 0 ? title : ''}
+                                  className="img"
+                                  objectFit="contain"
+                                  loading={n === 0 ? 'lazy' : 'eager'}
+                                />
+                              )}
+                            </span>
+                          ))}
+                        </span>
+                        <span className="strip-progress" />
+                      </span>
+                    ) : (
+                      <GatsbyImage image={image} alt={title} className="img" />
+                    )}
                     <span className="project-gallery-chip" aria-hidden="true">
                       ⤢{' '}
                       <FormattedMessage

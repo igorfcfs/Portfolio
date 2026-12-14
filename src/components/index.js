@@ -11,6 +11,7 @@ export { default as Email } from './email';
 export { default as Footer } from './footer';
 export { default as Hero } from './sections/hero';
 export { default as About } from './sections/about';
+export { default as Journey } from './sections/journey';
 export { default as Jobs } from './sections/jobs';
 export { default as Degress } from './sections/academic-featured';
 export { default as Certifications } from './sections/academic-grid';

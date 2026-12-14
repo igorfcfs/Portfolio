@@ -625,8 +625,13 @@ const ChatBot = () => {
       id: prev.id + 1,
       text: text
         .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
-        .replace(/[*_`#>]/g, '')
-        .replace(/^\s*[-+]\s+/gm, ''),
+        // Only markdown syntax: heading and quote markers at line start,
+        // emphasis/code delimiters around words. "C#" or snake_case stay.
+        .replace(/^\s{0,3}#{1,6}\s+/gm, '')
+        .replace(/^\s{0,3}>\s?/gm, '')
+        .replace(/(\*\*|__|\*|`)(\S(?:.*?\S)?)\1/g, '$2')
+        .replace(/(^|\W)_(\S(?:.*?\S)?)_(?=\W|$)/g, '$1$2')
+        .replace(/^\s*[-+*]\s+/gm, ''),
     }));
   const [streamedText, setStreamedText] = useState('');
   const bottomRef = useRef(null);
