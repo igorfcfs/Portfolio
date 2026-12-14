@@ -3,11 +3,17 @@ import PropTypes from 'prop-types';
 import { Helmet } from 'react-helmet';
 import { useLocation } from '@reach/router';
 import { useStaticQuery, graphql } from 'gatsby';
+import { useIntl } from 'gatsby-plugin-intl';
+
+const LOCALES = ['en', 'pt', 'es', 'zh'];
+const HTML_LANG = { en: 'en', pt: 'pt-BR', es: 'es', zh: 'zh-CN' };
+const OG_LOCALE = { en: 'en_US', pt: 'pt_BR', es: 'es_ES', zh: 'zh_CN' };
 
 // https://www.gatsbyjs.com/docs/add-seo-component/
 
 const Head = ({ title, description, image }) => {
   const { pathname } = useLocation();
+  const { locale } = useIntl();
 
   const { site } = useStaticQuery(
     graphql`
@@ -40,9 +46,20 @@ const Head = ({ title, description, image }) => {
     url: `${siteUrl}${pathname}`,
   };
 
+  // Same page in the other languages, for hreflang: swap the locale segment.
+  const localePattern = new RegExp(`/(${LOCALES.join('|')})(/|$)`);
+  const pathFor = lang =>
+    localePattern.test(pathname) ? pathname.replace(localePattern, `/${lang}$2`) : `/${lang}${pathname}`;
+
   return (
     <Helmet title={title} defaultTitle={seo.title} titleTemplate={`%s | ${defaultTitle}`}>
-      <html lang="en" />
+      <html lang={HTML_LANG[locale] || 'en'} />
+
+      {LOCALES.map(lang => (
+        <link key={lang} rel="alternate" hrefLang={HTML_LANG[lang]} href={`${siteUrl}${pathFor(lang)}`} />
+      ))}
+      <link rel="alternate" hrefLang="x-default" href={`${siteUrl}${pathFor('en')}`} />
+      <meta property="og:locale" content={OG_LOCALE[locale] || 'en_US'} />
 
       <meta name="description" content={seo.description} />
       <meta name="image" content={seo.image} />

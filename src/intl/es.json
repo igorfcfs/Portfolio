@@ -59,5 +59,18 @@
   "footer_rights": "Diseñado y Construido por Igor Fernando Casita",
 
   "theme_toggle_to_light": "Activar modo claro",
-  "theme_toggle_to_dark": "Activar modo oscuro"
+  "theme_toggle_to_dark": "Activar modo oscuro",
+
+  "featured_gallery": "{count, plural, one {Ver imagen} other {Ver # imágenes}}",
+  "featured_gallery_label": "Abrir imágenes de {title}",
+  "academic_languages_courses_heading": "Cursos de Idiomas",
+  "academic_languages_present": "Actual",
+  "academic_languages_since": "Desde {date}",
+  "academic_languages_carousel_prev": "Cursos anteriores",
+  "academic_languages_carousel_next": "Próximos cursos",
+  "projects_count": "{count, plural, one {# proyecto} other {# proyectos}}",
+  "projects_filter_all": "Todos",
+  "projects_github_link": "Enlace de GitHub",
+  "projects_external_link": "Enlace externo",
+  "projects_no_results": "Ningún proyecto coincide con este filtro."
 }

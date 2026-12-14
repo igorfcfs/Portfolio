@@ -1,11 +1,15 @@
 import React, { useState, useEffect } from 'react';
 import { CSSTransition, TransitionGroup } from 'react-transition-group';
-import styled from 'styled-components';
+import styled, { keyframes } from 'styled-components';
 import { navDelay, loaderDelay } from '@utils';
 import { usePrefersReducedMotion } from '@hooks';
 // 1. Importar o componente de tradução
 import { FormattedMessage } from 'gatsby-plugin-intl';
 import RobotHero from '../robot-hero';
+
+const shine = keyframes`
+  to { background-position: 300% center; }
+`;
 
 const StyledHeroSection = styled.section`
   ${({ theme }) => theme.mixins.flexCenter};
@@ -17,9 +21,41 @@ const StyledHeroSection = styled.section`
   max-width: 1400px;
   position: relative;
 
-  @media (max-height: 700px) and (min-width: 700px), (max-width: 360px) {
+  @media (max-height: 700px) and (min-width: 700px) {
     height: auto;
     padding-top: var(--nav-height);
+  }
+
+  /* Phones: the text is taller than one screen, so a fixed 100vh height
+     centred it and pushed the name up under the navbar. */
+  @media (max-width: 768px) {
+    height: auto;
+    min-height: 100vh;
+    min-height: 100svh;
+    justify-content: flex-start;
+    padding: calc(var(--nav-height) + 10px) 0 60px;
+  }
+
+  /* Name in an animated gradient that sweeps across the letters */
+  h2.big-heading {
+    padding-bottom: 0.08em;
+    background: linear-gradient(
+      90deg,
+      var(--lightest-slate) 0%,
+      var(--accent) 25%,
+      var(--pink) 50%,
+      var(--accent) 75%,
+      var(--lightest-slate) 100%
+    );
+    background-size: 300% auto;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: ${shine} 9s linear infinite;
+
+    @media (prefers-reduced-motion: reduce) {
+      animation: none;
+    }
   }
 
   h1 {

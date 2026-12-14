@@ -222,7 +222,7 @@ const GlobalStyle = createGlobalStyle`
       width: 300px;
       height: 1px;
       margin-left: 20px;
-      background-color: var(--lightest-navy);
+      background: linear-gradient(90deg, var(--accent), var(--pink-tint-40), transparent);
 
       @media (max-width: 1080px) {
         width: 200px;

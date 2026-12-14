@@ -15,7 +15,7 @@ module.exports = {
   siteMetadata: {
     title: 'Igor Fernando Casita',
     description: 'Igor Fernando Casita is a Full Stack Developer & AI Engineer building AI-powered, web, and mobile applications.',
-    siteUrl: 'https://igorfcfs.github.io/Portfolio',
+    siteUrl: 'https://igorcasita.com',
     image: '/og.png',
     twitterUsername: '@igorfcfs',
   },
@@ -42,19 +42,6 @@ module.exports = {
     },
 
     // 2. MANIFESTO (O Ícone do App)
-    {
-      resolve: `gatsby-plugin-intl`,
-      options: {
-        // Caminho para a pasta que criamos
-        path: `${__dirname}/src/intl`,
-        // As línguas que você vai suportar
-        languages: [`en`, `pt`, `es`, `zh`],
-        // A língua padrão
-        defaultLanguage: `en`,
-        // Redireciona / para /en automaticamente
-        redirect: true,
-      },
-    },
     {
       resolve: `gatsby-plugin-manifest`,
       options: {
@@ -165,12 +152,6 @@ module.exports = {
             },
           },
         ],
-      },
-    },
-    {
-      resolve: `gatsby-plugin-google-analytics`,
-      options: {
-        trackingId: 'UA-45666519-2',
       },
     },
   ],
