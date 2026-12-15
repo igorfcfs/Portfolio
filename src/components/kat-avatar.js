@@ -22,7 +22,7 @@ import boredClip from '@images/kat/kat-bored.mp4';
 // the alpha matte below, and a tiny WebGL shader puts them back together.
 // That plays everywhere, iOS Safari included.
 //
-// - launcher (chat closed): hovering or tapping her makes her celebrate.
+// - launcher (chat closed): hovering or tapping her makes her grin and hop.
 // - header (chat open): hovering her makes her cover her mouth with a paw,
 //   with heart eyes, held while the pointer stays; while `dancing` she
 //   dances; each `loveSignal` bump shows the heart eyes once; after
@@ -57,8 +57,9 @@ const CLIPS = {
   shy: { src: shyClip, holdAt: 1.8 },
   bored: { src: boredClip },
 };
-// Until the grin clip exists, the launcher celebrates with the dance.
-const GRIN = 'dance';
+// The grin clip is still to be made: until then (null) the launcher
+// greets with a happy hop on the still image instead.
+const GRIN = null;
 
 const VERTEX = `
 attribute vec2 p;
@@ -162,6 +163,11 @@ class ClipPlayer {
 
   show(on) {
     this.root.style.setProperty('--kat-clip', on ? '1' : '0');
+    if (on) {
+      this.root.dataset.katClip = this.current || '';
+    } else {
+      delete this.root.dataset.katClip;
+    }
   }
 
   // Plays a clip from its start. `loop` repeats it until stop(); `hold`
@@ -299,6 +305,14 @@ class ClipPlayer {
   }
 }
 
+const hop = keyframes`
+  0%   { transform: translateY(0) scale(1, 1); }
+  15%  { transform: translateY(0) scale(1.06, 0.92); }
+  45%  { transform: translateY(-14%) scale(0.96, 1.05); }
+  75%  { transform: translateY(0) scale(1.05, 0.94); }
+  100% { transform: translateY(0) scale(1, 1); }
+`;
+
 const lovePulse = keyframes`
   0%, 100% { transform: scale(1); }
   50%      { transform: scale(1.03); }
@@ -333,6 +347,10 @@ const Stage = styled.span`
 
   &.held {
     animation: ${lovePulse} 1.4s ease-in-out infinite;
+  }
+
+  &.hop {
+    animation: ${hop} 0.55s ease-out 2;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -398,7 +416,7 @@ const KatAvatar = ({ context, dancing, loveSignal, activity, boredAfter, classNa
       return undefined;
     }
     playerRef.current = player;
-    player.preload(context === 'header' ? ['idle', 'dance', 'shy', 'bored'] : ['idle', GRIN]);
+    player.preload(context === 'header' ? ['idle', 'dance', 'shy', 'bored'] : ['idle', GRIN].filter(Boolean));
     setReady(true);
     return () => {
       player.destroy();
@@ -508,9 +526,17 @@ const KatAvatar = ({ context, dancing, loveSignal, activity, boredAfter, classNa
     };
 
     const busy = playing.current;
-    const LOOPS = { grin: [GRIN, { loop: true }], dance: ['dance', { loop: true }], hold: ['shy', { hold: true }] };
+    const LOOPS = { dance: ['dance', { loop: true }], hold: ['shy', { hold: true }] };
+    if (GRIN) {
+      LOOPS.grin = [GRIN, { loop: true }];
+    }
 
-    if (LOOPS[want]) {
+    if (want === 'grin' && !GRIN) {
+      // The hop plays on the still: fade out anything else.
+      if (busy) {
+        player.finish();
+      }
+    } else if (LOOPS[want]) {
       if (busy === want) {
         if (want === 'hold') {
           player.hold = true;
@@ -553,7 +579,7 @@ const KatAvatar = ({ context, dancing, loveSignal, activity, boredAfter, classNa
       onPointerEnter={e => e.pointerType === 'mouse' && setHover(true)}
       onPointerLeave={() => setHover(false)}
       onPointerDown={e => e.pointerType !== 'mouse' && setTap(n => n + 1)}>
-      <Stage className={held ? 'held' : undefined}>
+      <Stage className={held ? 'held' : want === 'grin' && !GRIN ? 'hop' : undefined}>
         <Still>
           <img src={stillImg} alt="" width={FRAME_W} height={FRAME_H} decoding="async" />
           <Eyes>

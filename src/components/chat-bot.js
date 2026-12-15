@@ -243,6 +243,8 @@ const Launcher = styled.button`
   position: relative;
   display: block;
   width: 128px;
+  /* the frame has room around her for the clips: pull her next to the label */
+  margin-left: -24px;
   padding: 0;
   border: none;
   background: none;
