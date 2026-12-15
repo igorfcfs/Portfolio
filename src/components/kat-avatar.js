@@ -24,6 +24,8 @@ import grinClip from '@images/kat/kat-grin.mp4';
 // That plays everywhere, iOS Safari included.
 //
 // - launcher (chat closed): hovering or tapping her makes her grin and hop.
+// - touch screens: a tap stands in for hover; she grins the first time the
+//   chat opens, and a tap on her in the chat shows the paw and heart eyes.
 // - header (chat open): hovering her makes her cover her mouth with a paw,
 //   with heart eyes, held while the pointer stays; while `dancing` she
 //   dances; each `loveSignal` bump shows the heart eyes once.
@@ -394,6 +396,16 @@ const Clip = styled.canvas`
   transition: opacity ${FADE_MS}ms linear;
 `;
 
+// Touch screens have no hover: there a tap stands in for it.
+const noHover = () =>
+  typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(hover: none)').matches;
+
+// On touch screens Kat grins once, the first time the chat opens.
+let greetedOnTouch = false;
+
+// One-shot reactions and the clip each one plays.
+const ONE_SHOT = { love: 'shy', bored: 'bored', greet: 'grin' };
+
 const prefersReducedMotion = () =>
   typeof window !== 'undefined' &&
   window.matchMedia &&
@@ -422,7 +434,9 @@ const KatAvatar = ({ context, dancing, loveSignal, activity, boredAfter, classNa
       return undefined;
     }
     playerRef.current = player;
-    player.preload(context === 'header' ? ['idle', 'dance', 'shy', 'bored'] : ['idle', 'bored', 'grin']);
+    player.preload(
+      context === 'header' ? ['idle', 'dance', 'shy', 'bored', 'grin'] : ['idle', 'bored', 'grin'],
+    );
     setReady(true);
     return () => {
       player.destroy();
@@ -469,6 +483,14 @@ const KatAvatar = ({ context, dancing, loveSignal, activity, boredAfter, classNa
       }
     };
   }, []);
+
+  // Touch screens: the first time the chat opens, she greets with the grin.
+  useEffect(() => {
+    if (context === 'header' && !greetedOnTouch && noHover()) {
+      greetedOnTouch = true;
+      setPending('greet');
+    }
+  }, [context]);
 
   // Heart eyes once per loveSignal bump; the scheduler plays it when the
   // dance is over, so it is seen.
@@ -574,9 +596,9 @@ const KatAvatar = ({ context, dancing, loveSignal, activity, boredAfter, classNa
     } else if (busy === 'hold') {
       setHeld(false);
       player.release();
-    } else if (!busy && (want === 'love' || want === 'bored')) {
+    } else if (!busy && ONE_SHOT[want]) {
       setPending(null);
-      start(want, want === 'love' ? 'shy' : 'bored');
+      start(want, ONE_SHOT[want]);
     } else if (!busy) {
       // Nothing going on: an idle clip every now and then.
       const t = setTimeout(() => {
@@ -598,7 +620,16 @@ const KatAvatar = ({ context, dancing, loveSignal, activity, boredAfter, classNa
       aria-hidden={title ? undefined : true}
       onPointerEnter={e => e.pointerType === 'mouse' && setHover(true)}
       onPointerLeave={() => setHover(false)}
-      onPointerDown={e => e.pointerType !== 'mouse' && setTap(n => n + 1)}>
+      onPointerDown={e => {
+        if (e.pointerType === 'mouse') {
+          return;
+        }
+        setTap(n => n + 1);
+        // In the chat, a tap shows the paw and heart eyes (hover on desktop).
+        if (context === 'header') {
+          setPending('love');
+        }
+      }}>
       <Stage className={held ? 'held' : undefined}>
         <Still>
           <img src={stillImg} alt="" width={FRAME_W} height={FRAME_H} decoding="async" />
