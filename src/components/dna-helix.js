@@ -22,7 +22,7 @@ const Column = styled.div`
   top: 0;
   bottom: 0;
   left: 50%;
-  width: 200px;
+  width: 150px;
   transform: translateX(-50%);
   z-index: 0;
   pointer-events: none;

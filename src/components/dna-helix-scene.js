@@ -38,7 +38,7 @@ const STRAND_OFFSET = 2.55; // rad between paired nucleotides (≈146°): groove
 
 // Geometry depends on the layout (timeline column width)...
 const SIZES = {
-  wide: { radius: 42, backbone: 10.5, bead: 3.3 },
+  wide: { radius: 28, backbone: 7.5, bead: 2.3 },
   compact: { radius: 17, backbone: 4.6, bead: 1.6 },
 };
 
