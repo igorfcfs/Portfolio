@@ -7,32 +7,107 @@ const ENDPOINT =
     ? 'http://localhost:3001'
     : '/api/chat';
 
+// Topic chips: a short label, and the full question that is sent. They come
+// back after every answer, so the visitor can always jump to another topic.
+const topics = list => list.map(([label, question]) => ({ label, question }));
 const SUGGESTIONS_BY_LOCALE = {
-  pt: ['Quem é o Igor?', 'Quais são suas habilidades?', 'Ele se encaixa em vagas de backend?', 'Fale sobre sua experiência'],
-  en: ['Who is Igor?', 'What are his skills?', 'Would he fit a backend role?', 'Tell me about his experience'],
-  es: ['¿Quién es Igor?', '¿Cuáles son sus habilidades?', '¿Se adapta a roles de backend?', 'Cuéntame su experiencia'],
-  zh: ['Igor是谁？', '他有哪些技能？', '他适合后端职位吗？', '介绍他的工作经历'],
+  pt: topics([
+    ['Quem é o Igor?', 'Quem é o Igor?'],
+    ['Interesses', 'Quais são os interesses profissionais e acadêmicos do Igor?'],
+    ['Experiência', 'Qual a experiência profissional do Igor?'],
+    ['Projetos', 'Quais são os projetos mais relevantes do Igor?'],
+    ['Formação', 'Qual a formação acadêmica do Igor?'],
+    ['Idiomas', 'Quais idiomas o Igor fala?'],
+    ['Estou contratando', 'Estou contratando: o Igor se encaixa na minha vaga?'],
+    ['Proposta de IC', 'Tenho uma proposta de iniciação científica para o Igor.'],
+    ['Neurodivergência', 'O Igor tem alguma deficiência?'],
+    ['Pretensão salarial', 'Qual é a pretensão salarial do Igor?'],
+  ]),
+  en: topics([
+    ['Who is Igor?', 'Who is Igor?'],
+    ['Interests', "What are Igor's professional and academic interests?"],
+    ['Experience', "What is Igor's professional experience?"],
+    ['Projects', "What are Igor's most relevant projects?"],
+    ['Education', "What is Igor's education?"],
+    ['Languages', 'Which languages does Igor speak?'],
+    ["I'm hiring", "I'm hiring: is Igor a fit for my role?"],
+    ['Research offer', 'I have an undergraduate research opportunity for Igor.'],
+    ['Neurodivergence', 'Does Igor have a disability?'],
+    ['Salary', "What is Igor's salary expectation?"],
+  ]),
+  es: topics([
+    ['¿Quién es Igor?', '¿Quién es Igor?'],
+    ['Intereses', '¿Cuáles son los intereses profesionales y académicos de Igor?'],
+    ['Experiencia', '¿Cuál es la experiencia profesional de Igor?'],
+    ['Proyectos', '¿Cuáles son los proyectos más relevantes de Igor?'],
+    ['Formación', '¿Cuál es la formación académica de Igor?'],
+    ['Idiomas', '¿Qué idiomas habla Igor?'],
+    ['Estoy contratando', 'Estoy contratando: ¿Igor encaja en mi vacante?'],
+    ['Propuesta de investigación', 'Tengo una propuesta de iniciación científica para Igor.'],
+    ['Neurodivergencia', '¿Igor tiene alguna discapacidad?'],
+    ['Pretensión salarial', '¿Cuál es la pretensión salarial de Igor?'],
+  ]),
+  zh: topics([
+    ['Igor是谁？', 'Igor是谁？'],
+    ['兴趣方向', 'Igor的职业和学术兴趣是什么？'],
+    ['工作经历', 'Igor有哪些工作经历？'],
+    ['项目', 'Igor最重要的项目有哪些？'],
+    ['教育背景', 'Igor的教育背景是什么？'],
+    ['语言', 'Igor会说哪些语言？'],
+    ['我在招聘', '我在招聘：Igor适合我的职位吗？'],
+    ['科研机会', '我有一个本科科研机会想邀请Igor。'],
+    ['神经多样性', 'Igor有残障吗？'],
+    ['薪资期望', 'Igor的薪资期望是多少？'],
+  ]),
 };
 
 const PLACEHOLDER_BY_LOCALE = {
-  pt: 'Pergunte sobre o Igor...',
-  en: 'Ask about Igor...',
-  es: 'Pregunta sobre Igor...',
-  zh: '询问关于Igor的问题...',
+  pt: 'Pergunte à Kat sobre o Igor...',
+  en: 'Ask Kat about Igor...',
+  es: 'Pregúntale a Kat sobre Igor...',
+  zh: '向 Kat 询问关于 Igor 的问题...',
 };
 
 const WELCOME_BY_LOCALE = {
-  pt: "Olá! Sou o assistente de IA do Igor. Pergunte qualquer coisa sobre sua trajetória, habilidades ou se ele seria um ótimo fit para o seu time 🚀",
-  en: "Hi! I'm Igor's AI assistant. Ask me anything about his background, skills, or whether he'd be a great fit for your team 🚀",
-  es: "¡Hola! Soy el asistente de IA de Igor. Pregúntame cualquier cosa sobre su trayectoria, habilidades o si sería un gran aporte para tu equipo 🚀",
-  zh: "你好！我是Igor的AI助手。您可以问我任何关于他的背景、技能，或者他是否适合您的团队 🚀",
+  pt: 'Oi! Eu sou a **Katherine**, assistente de IA do Igor, mas pode me chamar de **Kat** 🐾\n\nMe conta o que te traz aqui: uma vaga, uma proposta de pesquisa, um projeto ou só curiosidade? Assim eu te mostro o que é mais relevante. Ou escolha um tópico abaixo.',
+  en: "Hi! I'm **Katherine**, Igor's AI assistant, but you can call me **Kat** 🐾\n\nWhat brings you here: a job opening, a research opportunity, a project, or just curiosity? Tell me and I'll show you what matters most, or pick a topic below.",
+  es: '¡Hola! Soy **Katherine**, la asistente de IA de Igor, pero puedes llamarme **Kat** 🐾\n\n¿Qué te trae por aquí: una vacante, una propuesta de investigación, un proyecto o pura curiosidad? Cuéntame y te muestro lo más relevante, o elige un tema abajo.',
+  zh: '你好！我是 **Katherine**，Igor 的 AI 助手，你也可以叫我 **Kat** 🐾\n\n您来这里是为了招聘、科研合作、项目合作，还是只是好奇？告诉我，我会为您展示最相关的信息，或者选择下面的话题。',
+};
+
+// Same cap as the server's MAX_MESSAGE_CHARS (api/chat.js).
+const MAX_INPUT_CHARS = 2000;
+
+// Shown when the assistant can't answer. "busy" = the AI provider's rate
+// limit; anything else = unavailable or no connection.
+const ERROR_BY_LOCALE = {
+  pt: {
+    busy: 'Recebi muitas perguntas em pouco tempo. Espere alguns segundos e tente de novo 🐾',
+    unavailable: 'Não consegui responder agora. Tente de novo em alguns segundos 🐾',
+    tooLong: 'Sua mensagem ficou longa demais. Resuma em até 2.000 caracteres 🐾',
+  },
+  en: {
+    busy: "I've had a lot of questions in a short time. Wait a few seconds and try again 🐾",
+    unavailable: "I couldn't answer right now. Please try again in a few seconds 🐾",
+    tooLong: 'Your message is too long. Please keep it under 2,000 characters 🐾',
+  },
+  es: {
+    busy: 'Recibí muchas preguntas en poco tiempo. Espera unos segundos e inténtalo de nuevo 🐾',
+    unavailable: 'No pude responder ahora. Inténtalo de nuevo en unos segundos 🐾',
+    tooLong: 'Tu mensaje es demasiado largo. Resúmelo en hasta 2.000 caracteres 🐾',
+  },
+  zh: {
+    busy: '短时间内收到太多问题了。请稍等几秒再试 🐾',
+    unavailable: '我现在无法回答。请几秒后再试 🐾',
+    tooLong: '你的消息太长了。请控制在 2000 个字符以内 🐾',
+  },
 };
 
 const LABEL_BY_LOCALE = {
-  pt: { title: '👋 Fale com a IA', subtitle: 'Pergunte sobre o Igor' },
-  en: { title: '👋 Chat with AI', subtitle: 'Ask me about Igor' },
-  es: { title: '👋 Habla con la IA', subtitle: 'Pregúntame sobre Igor' },
-  zh: { title: '👋 与 AI 对话', subtitle: '问我关于 Igor' },
+  pt: { title: 'Fale com a Kat', subtitle: 'Assistente de IA do Igor', topics: 'Tópicos' },
+  en: { title: 'Chat with Kat', subtitle: "Igor's AI assistant", topics: 'Topics' },
+  es: { title: 'Habla con Kat', subtitle: 'Asistente de IA de Igor', topics: 'Temas' },
+  zh: { title: '与 Kat 对话', subtitle: 'Igor 的 AI 助手', topics: '话题' },
 };
 
 // ---------------------------------------------------------------------------
@@ -399,18 +474,22 @@ const TypingIndicator = styled.div`
 const SuggestionsRow = styled.div`
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  padding: 0 16px 12px;
+  gap: 5px;
+  padding: 2px 16px 10px;
   flex-shrink: 0;
+  /* On short screens (phone in landscape, zoomed window) the chips scroll
+     instead of pushing the input out of the panel. */
+  max-height: min(96px, 22vh);
+  overflow-y: auto;
 `;
 
 const SuggestionChip = styled.button`
-  padding: 5px 12px;
+  padding: 4px 10px;
   border-radius: 20px;
   border: 1px solid var(--accent);
   background: transparent;
   color: var(--accent);
-  font-size: var(--fz-xxs);
+  font-size: 11px;
   font-family: var(--font-mono);
   cursor: pointer;
   transition: var(--transition);
@@ -608,12 +687,12 @@ const ChatBot = () => {
   const placeholder = PLACEHOLDER_BY_LOCALE[locale] || PLACEHOLDER_BY_LOCALE.en;
   const welcomeContent = WELCOME_BY_LOCALE[locale] || WELCOME_BY_LOCALE.en;
   const label = LABEL_BY_LOCALE[locale] || LABEL_BY_LOCALE.en;
+  const errors = ERROR_BY_LOCALE[locale] || ERROR_BY_LOCALE.en;
 
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState([{ role: 'assistant', content: welcomeContent }]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
-  const [showSuggestions, setShowSuggestions] = useState(true);
   const [streamingIdx, setStreamingIdx] = useState(-1);
   // Finished replies only, for screen readers: announcing the word-by-word
   // reveal would read out fragments of the same sentence over and over.
@@ -709,7 +788,6 @@ const ChatBot = () => {
 
   const send = async text => {
     if (!text.trim() || loading) return;
-    setShowSuggestions(false);
 
     const userMsg = { role: 'user', content: text.trim() };
     const updated = [...messages, userMsg];
@@ -721,22 +799,25 @@ const ChatBot = () => {
       const res = await fetch(ENDPOINT, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ messages: updated, locale: intl.locale }),
+        // Error bubbles stay on screen but are never sent back as if the
+        // assistant had said them.
+        body: JSON.stringify({
+          messages: updated.filter(m => !m.error).map(({ role, content }) => ({ role, content })),
+          locale: intl.locale,
+        }),
       });
-      const data = await res.json();
-      const reply = data.reply || data.error || 'Sorry, something went wrong.';
+      const data = await res.json().catch(() => ({}));
+      const failed = !res.ok || !data.reply;
+      const reply = failed ? errors[data.code] || errors.unavailable : data.reply;
       // Assistant message index = current length of `updated` (which already
       // includes the user message), since the welcome message occupies index 0.
       const assistantIdx = updated.length;
-      setMessages(prev => [...prev, { role: 'assistant', content: reply }]);
+      setMessages(prev => [...prev, { role: 'assistant', content: reply, error: failed }]);
       announce(reply);
       streamReply(reply, assistantIdx);
     } catch {
-      setMessages(prev => [
-        ...prev,
-        { role: 'assistant', content: 'Connection error. Please try again.' },
-      ]);
-      announce('Connection error. Please try again.');
+      setMessages(prev => [...prev, { role: 'assistant', content: errors.unavailable, error: true }]);
+      announce(errors.unavailable);
     } finally {
       setLoading(false);
     }
@@ -795,11 +876,15 @@ const ChatBot = () => {
             <div ref={bottomRef} />
           </MessageList>
 
-          {showSuggestions && (
-            <SuggestionsRow>
+          {!loading && streamingIdx === -1 && (
+            <SuggestionsRow role="group" aria-label={label.topics}>
               {suggestions.map(s => (
-                <SuggestionChip key={s} type="button" onClick={() => send(s)}>
-                  {s}
+                <SuggestionChip
+                  key={s.label}
+                  type="button"
+                  title={s.question}
+                  onClick={() => send(s.question)}>
+                  {s.label}
                 </SuggestionChip>
               ))}
             </SuggestionsRow>
@@ -813,6 +898,7 @@ const ChatBot = () => {
               onChange={e => setInput(e.target.value)}
               onKeyDown={handleKeyDown}
               placeholder={placeholder}
+              maxLength={MAX_INPUT_CHARS}
               disabled={loading}
               aria-label="Chat message"
             />
