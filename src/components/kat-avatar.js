@@ -492,6 +492,13 @@ const KatAvatar = ({ context, dancing, loveSignal, activity, boredAfter, classNa
     }
   }, [loveSignal]);
 
+  // Interaction cancels an eye-roll that is still waiting its turn.
+  useEffect(() => {
+    if (hover || activity) {
+      setPending(p => (p === 'bored' ? null : p));
+    }
+  }, [hover, activity]);
+
   // Bored after a while without activity, again and again. On the launcher
   // that means a while without anyone hovering her.
   useEffect(() => {
