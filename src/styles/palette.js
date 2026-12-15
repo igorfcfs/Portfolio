@@ -29,16 +29,21 @@ const alpha = (hex, opacity) => `rgba(${hexToRgb(hex)}, ${opacity})`;
 // globe, the particle background...). It can be any hue, not just green —
 // change these two lines and everything derived from it follows.
 
+// Text tokens (white → lightest-slate → light-slate → slate → dark-slate) are
+// near-neutral on purpose: headings > body > muted, but every text step is
+// WCAG AAA (≥ 7:1) on `navy` in both themes, and body text (`slate`) stays
+// ≥ 5.5:1 even where the background's aurora and cursor glow overlap.
+// `dark-slate` is for decorative lines/icons only (≥ 3:1 non-text contrast).
 const dark = {
   'dark-navy': '#020c1b',
   navy: '#0a192f',
   'light-navy': '#112240',
   'lightest-navy': '#233554',
-  'dark-slate': '#495670',
-  slate: '#8892b0',
-  'light-slate': '#a8b2d1',
-  'lightest-slate': '#ccd6f6',
-  white: '#e6f1ff',
+  'dark-slate': '#7c8494',
+  slate: '#cdd3dc',
+  'light-slate': '#dfe3ea',
+  'lightest-slate': '#eef1f5',
+  white: '#f8fafc',
   accent: '#38bdf8',
   pink: '#f57dff',
   blue: '#57cbff',
@@ -49,11 +54,11 @@ const light = {
   navy: '#f7f9fc',
   'light-navy': '#ffffff',
   'lightest-navy': '#cbd5e1',
-  'dark-slate': '#94a3b8',
-  slate: '#475569',
-  'light-slate': '#334155',
-  'lightest-slate': '#0f172a',
-  white: '#0f172a',
+  'dark-slate': '#6b7280',
+  slate: '#2a2f37',
+  'light-slate': '#1c2027',
+  'lightest-slate': '#0f1115',
+  white: '#0b0d12',
   accent: '#0284c7',
   pink: '#c026d3',
   blue: '#0284c7',
