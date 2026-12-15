@@ -475,6 +475,16 @@ const Featured = () => {
     return () => observer.disconnect();
   }, []);
 
+  // Once the strip has slid onto the copy of the first image (its
+  // transitionend), swap to the real first image with the transition off.
+  // The effect below turns the transition back on only after that frame is
+  // committed and styled, so the swap can never animate.
+  const jumpToStart = useCallback(index => {
+    slidesRef.current = { ...slidesRef.current, [index]: 0 };
+    setJumping(prev => ({ ...prev, [index]: true }));
+    setSlides(slidesRef.current);
+  }, []);
+
   useEffect(() => {
     const elements = revealImages.current.filter(Boolean);
     if (prefersReducedMotion || !elements.length || typeof IntersectionObserver === 'undefined') {
@@ -495,21 +505,6 @@ const Featured = () => {
       { threshold: 0.4 },
     );
     elements.forEach(el => observer.observe(el));
-    const timeouts = [];
-    // After sliding onto the copy of the first image, swap to the real one
-    // with the transition off, then turn the transition back on.
-    const jumpToStart = index => {
-      timeouts.push(
-        setTimeout(() => {
-          setJumping(prev => ({ ...prev, [index]: true }));
-          slidesRef.current = { ...slidesRef.current, [index]: 0 };
-          setSlides(slidesRef.current);
-          requestAnimationFrame(() =>
-            requestAnimationFrame(() => setJumping(prev => ({ ...prev, [index]: false }))),
-          );
-        }, 750),
-      );
-    };
     const timer = setInterval(() => {
       if (document.hidden || lightboxOpen.current || !visible.size) {
         return;
@@ -518,23 +513,44 @@ const Featured = () => {
       visible.forEach(index => {
         const count = Number(elements[index].dataset.slides || 0);
         const current = next[index] || 0;
-        if (count > 1 && current < count && !pausedStrips.current.has(index)) {
+        if (count > 1 && current === count) {
+          // Still on the copy (its transitionend never came): jump now.
+          jumpToStart(index);
+        } else if (count > 1 && !pausedStrips.current.has(index)) {
           next[index] = current + 1;
-          if (next[index] === count) {
-            jumpToStart(index);
-          }
         }
       });
-      slidesRef.current = next;
-      setSlides(next);
+      slidesRef.current = { ...slidesRef.current, ...next };
+      setSlides(slidesRef.current);
     }, 3200);
     return () => {
       observer.disconnect();
       clearInterval(timer);
-      timeouts.forEach(clearTimeout);
       visible.clear();
     };
-  }, [prefersReducedMotion]);
+  }, [prefersReducedMotion, jumpToStart]);
+
+  useEffect(() => {
+    const done = Object.keys(jumping).filter(index => jumping[index]);
+    if (!done.length) {
+      return;
+    }
+    done.forEach(index => {
+      const strip =
+        revealImages.current[index] && revealImages.current[index].querySelector('.strip');
+      if (strip) {
+        // Force style/layout with the transition still off.
+        strip.getBoundingClientRect();
+      }
+    });
+    setJumping(prev => {
+      const next = { ...prev };
+      done.forEach(index => {
+        next[index] = false;
+      });
+      return next;
+    });
+  }, [jumping]);
 
   const pauseStrip = index => pausedStrips.current.add(index);
   // Only keyboard focus pauses, and not the focus the lightbox gives back
@@ -557,6 +573,11 @@ const Featured = () => {
   const closeLightbox = useCallback(() => {
     lightboxOpen.current = false;
     focusFromLightbox.current = true;
+    // Safari doesn't focus a clicked button, so focus may never come back:
+    // don't let the flag swallow a later, real keyboard focus.
+    setTimeout(() => {
+      focusFromLightbox.current = false;
+    }, 300);
     setLightbox(null);
   }, []);
   const resumeStrip = index => pausedStrips.current.delete(index);
@@ -684,7 +705,17 @@ const Featured = () => {
                           '--pos': (slides[i] || 0) % galleryImages.length,
                         }}
                       >
-                        <span className="strip">
+                        <span
+                          className="strip"
+                          onTransitionEnd={e => {
+                            if (
+                              e.target === e.currentTarget &&
+                              (slidesRef.current[i] || 0) === galleryImages.length
+                            ) {
+                              jumpToStart(i);
+                            }
+                          }}
+                        >
                           {[...galleryImages, galleryImages[0]].map((g, n) => (
                             <span
                               className="slide"
