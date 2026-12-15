@@ -1,11 +1,11 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useStaticQuery, graphql } from 'gatsby';
 import { GatsbyImage, getImage } from 'gatsby-plugin-image';
 import styled from 'styled-components';
 import sr from '@utils/sr';
 import { srConfig } from '@config';
 import { Icon } from '@components/icons';
-import { usePrefersReducedMotion, useScrollTilt } from '@hooks';
+import { usePrefersReducedMotion } from '@hooks';
 import Lightbox from '../lightbox';
 // 1. Importar useIntl
 import { FormattedMessage, useIntl } from 'gatsby-plugin-intl';
@@ -247,8 +247,9 @@ const StyledProject = styled.li`
     }
   }
 
-  /* Scroll turns the screenshot in 3D (--scroll-progress comes from
-     useScrollTilt); the pointer adds its own tilt on top (--hover-rx/ry). */
+  /* The pointer tilts the card a little (--hover-rx/ry). The strip of the
+     project's images moves one whole image at a time on its own timer
+     (--slide, set from React), independent of the page scroll. */
   .project-image-inner {
     ${({ theme }) => theme.mixins.boxShadow};
     position: relative;
@@ -260,10 +261,7 @@ const StyledProject = styled.li`
     border-radius: var(--border-radius);
     background: none;
     cursor: zoom-in;
-    transform: rotateY(
-        calc(var(--scroll-progress, 0) * var(--tilt-dir, 1) * 16deg + var(--hover-ry, 0deg))
-      )
-      rotateX(calc(var(--scroll-progress, 0) * -10deg + var(--hover-rx, 0deg)));
+    transform: rotateY(var(--hover-ry, 0deg)) rotateX(var(--hover-rx, 0deg));
     transform-style: preserve-3d;
     transition: transform 0.15s ease-out, box-shadow 0.3s var(--easing);
     will-change: transform;
@@ -271,7 +269,7 @@ const StyledProject = styled.li`
     @media (max-width: 768px) {
       border-radius: 0;
       box-shadow: none;
-      transform: rotateX(calc(var(--scroll-progress, 0) * -8deg));
+      transform: none;
     }
 
     /* Glare that follows the pointer */
@@ -311,8 +309,54 @@ const StyledProject = styled.li`
       }
     }
 
+    .strip-window {
+      display: block;
+      position: relative;
+      aspect-ratio: 16 / 10;
+      overflow: hidden;
+      background: var(--light-navy);
+    }
+
+    .strip {
+      display: flex;
+      height: 100%;
+      /* n images plus a copy of the first at the end: the strip always
+         moves forward, then jumps back to the real first image unseen. */
+      width: calc(var(--count, 1) * 100%);
+      transform: translate3d(calc(var(--slide, 0) * -100% / var(--count, 1)), 0, 0);
+      transition: transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+      will-change: transform;
+    }
+
+    .slide {
+      display: block;
+      flex: 1 1 0;
+      height: 100%;
+      min-width: 0;
+    }
+
+    .strip-progress {
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      z-index: 3;
+      height: 3px;
+      width: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--pink));
+      transform: scaleX(calc((var(--pos, 0) + 1) / var(--n, 1)));
+      transform-origin: left center;
+      transition: transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .strip-window.is-jumping .strip,
+    .strip-window.is-first .strip-progress {
+      transition: none;
+    }
+
     .img {
       display: block;
+      width: 100%;
+      height: 100%;
       border-radius: var(--border-radius);
       filter: grayscale(15%) contrast(1.02);
       transition: filter 0.4s var(--easing), transform 0.6s var(--easing);
@@ -396,8 +440,148 @@ const Featured = () => {
   const revealImages = useRef([]);
   const prefersReducedMotion = usePrefersReducedMotion();
   const [lightbox, setLightbox] = useState(null);
+  // Strip images after the first only load once their card is close to
+  // the screen; lazy loading alone never fetches them, because they sit
+  // sideways outside the card's clipped window.
+  const [nearStrips, setNearStrips] = useState({});
+  // Current image of each strip. Strips advance on a timer only while on
+  // screen, not hovered or focused, the tab is visible and motion is allowed.
+  const [slides, setSlides] = useState({});
+  const [jumping, setJumping] = useState({});
+  const slidesRef = useRef({});
+  const lightboxOpen = useRef(false);
+  const focusFromLightbox = useRef(false);
+  const visibleStrips = useRef(new Set());
+  const pausedStrips = useRef(new Set());
 
-  useScrollTilt(revealImages, !prefersReducedMotion);
+  useEffect(() => {
+    const elements = revealImages.current.filter(Boolean);
+    if (!elements.length || typeof IntersectionObserver === 'undefined') {
+      return undefined;
+    }
+    const observer = new IntersectionObserver(
+      entries => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            const index = elements.indexOf(entry.target);
+            setNearStrips(prev => (prev[index] ? prev : { ...prev, [index]: true }));
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      { rootMargin: '600px 0px' },
+    );
+    elements.forEach(el => observer.observe(el));
+    return () => observer.disconnect();
+  }, []);
+
+  // Once the strip has slid onto the copy of the first image (its
+  // transitionend), swap to the real first image with the transition off.
+  // The effect below turns the transition back on only after that frame is
+  // committed and styled, so the swap can never animate.
+  const jumpToStart = useCallback(index => {
+    slidesRef.current = { ...slidesRef.current, [index]: 0 };
+    setJumping(prev => ({ ...prev, [index]: true }));
+    setSlides(slidesRef.current);
+  }, []);
+
+  useEffect(() => {
+    const elements = revealImages.current.filter(Boolean);
+    if (prefersReducedMotion || !elements.length || typeof IntersectionObserver === 'undefined') {
+      return undefined;
+    }
+    const visible = visibleStrips.current;
+    const observer = new IntersectionObserver(
+      entries => {
+        entries.forEach(entry => {
+          const index = elements.indexOf(entry.target);
+          if (entry.isIntersecting) {
+            visible.add(index);
+          } else {
+            visible.delete(index);
+          }
+        });
+      },
+      { threshold: 0.4 },
+    );
+    elements.forEach(el => observer.observe(el));
+    const timer = setInterval(() => {
+      if (document.hidden || lightboxOpen.current || !visible.size) {
+        return;
+      }
+      const next = { ...slidesRef.current };
+      visible.forEach(index => {
+        const count = Number(elements[index].dataset.slides || 0);
+        const current = next[index] || 0;
+        if (count > 1 && current === count) {
+          // Still on the copy (its transitionend never came): jump now.
+          jumpToStart(index);
+          next[index] = 0;
+        } else if (count > 1 && !pausedStrips.current.has(index)) {
+          next[index] = current + 1;
+        }
+      });
+      slidesRef.current = { ...slidesRef.current, ...next };
+      setSlides(slidesRef.current);
+    }, 3200);
+    return () => {
+      observer.disconnect();
+      clearInterval(timer);
+      visible.clear();
+    };
+  }, [prefersReducedMotion, jumpToStart]);
+
+  useEffect(() => {
+    const done = Object.keys(jumping).filter(index => jumping[index]);
+    if (!done.length) {
+      return;
+    }
+    done.forEach(index => {
+      const strip =
+        revealImages.current[index] && revealImages.current[index].querySelector('.strip');
+      if (strip) {
+        // Force style/layout with the transition still off.
+        strip.getBoundingClientRect();
+      }
+    });
+    setJumping(prev => {
+      const next = { ...prev };
+      done.forEach(index => {
+        next[index] = false;
+      });
+      return next;
+    });
+  }, [jumping]);
+
+  const pauseStrip = index => pausedStrips.current.add(index);
+  // Only keyboard focus pauses, and not the focus the lightbox gives back
+  // when it closes, which would otherwise freeze the strip.
+  const pauseOnKeyboardFocus = (e, index) => {
+    if (focusFromLightbox.current) {
+      focusFromLightbox.current = false;
+      return;
+    }
+    if (e.currentTarget.matches(':focus-visible')) {
+      pauseStrip(index);
+    }
+  };
+  const openLightbox = value => {
+    lightboxOpen.current = true;
+    setLightbox(value);
+  };
+  // Stable, so the strip's re-renders don't re-run the lightbox's effect
+  // (which would hand focus back to the page behind the dialog).
+  const closeLightbox = useCallback(() => {
+    lightboxOpen.current = false;
+    focusFromLightbox.current = true;
+    // Safari doesn't focus a clicked button, so focus may never come back:
+    // don't let the flag swallow a later, real keyboard focus.
+    setTimeout(() => {
+      focusFromLightbox.current = false;
+    }, 300);
+    setLightbox(null);
+  }, []);
+  const resumeStrip = index => pausedStrips.current.delete(index);
 
   // Pointer tilt + glare position, written as CSS variables (no re-render).
   const handleTilt = e => {
@@ -494,16 +678,68 @@ const Featured = () => {
                   <button
                     type="button"
                     className="project-image-inner"
+                    data-slides={galleryImages.length}
                     ref={el => (revealImages.current[i] = el)}
-                    style={{ '--tilt-dir': i % 2 === 0 ? 1 : -1 }}
                     onPointerMove={handleTilt}
-                    onPointerLeave={resetTilt}
-                    onClick={() => setLightbox({ images: galleryImages, title })}
+                    onPointerEnter={e => e.pointerType === 'mouse' && pauseStrip(i)}
+                    onPointerLeave={e => {
+                      resetTilt(e);
+                      resumeStrip(i);
+                    }}
+                    onFocus={e => pauseOnKeyboardFocus(e, i)}
+                    onBlur={() => resumeStrip(i)}
+                    onClick={() => openLightbox({ images: galleryImages, title })}
                     aria-label={intl.formatMessage(
                       { id: 'featured_gallery_label', defaultMessage: 'Open {title} images' },
                       { title },
-                    )}>
-                    <GatsbyImage image={image} alt={title} className="img" />
+                    )}
+                  >
+                    {galleryImages.length > 1 ? (
+                      <span
+                        className={`strip-window${jumping[i] ? ' is-jumping' : ''}${
+                          (slides[i] || 0) % galleryImages.length === 0 ? ' is-first' : ''
+                        }`}
+                        style={{
+                          '--n': galleryImages.length,
+                          '--count': galleryImages.length + 1,
+                          '--slide': slides[i] || 0,
+                          '--pos': (slides[i] || 0) % galleryImages.length,
+                        }}
+                      >
+                        <span
+                          className="strip"
+                          onTransitionEnd={e => {
+                            if (
+                              e.target === e.currentTarget &&
+                              (slidesRef.current[i] || 0) === galleryImages.length
+                            ) {
+                              jumpToStart(i);
+                            }
+                          }}
+                        >
+                          {[...galleryImages, galleryImages[0]].map((g, n) => (
+                            <span
+                              className="slide"
+                              key={n}
+                              aria-hidden={n === galleryImages.length ? 'true' : undefined}
+                            >
+                              {(n === 0 || nearStrips[i]) && (
+                                <GatsbyImage
+                                  image={g.image}
+                                  alt={g.alt}
+                                  className="img"
+                                  objectFit="contain"
+                                  loading={n === 0 ? 'lazy' : 'eager'}
+                                />
+                              )}
+                            </span>
+                          ))}
+                        </span>
+                        <span className="strip-progress" />
+                      </span>
+                    ) : (
+                      <GatsbyImage image={image} alt={title} className="img" />
+                    )}
                     <span className="project-gallery-chip" aria-hidden="true">
                       ⤢{' '}
                       <FormattedMessage
@@ -520,11 +756,7 @@ const Featured = () => {
       </StyledProjectsGrid>
 
       {lightbox && (
-        <Lightbox
-          images={lightbox.images}
-          title={lightbox.title}
-          onClose={() => setLightbox(null)}
-        />
+        <Lightbox images={lightbox.images} title={lightbox.title} onClose={closeLightbox} />
       )}
     </section>
   );
