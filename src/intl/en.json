@@ -14,7 +14,7 @@
   "about_heading": "About Me",
   "about_p1": "Hi! I'm Igor Fernando Casita Ferreira da Silva, a Brazilian from Taboão da Serra, São Paulo. Medicine was my first passion: since I was a child I dreamed of being a doctor. That curiosity grew into a love for the natural sciences, above all physics, understanding the universe and space exploration, always side by side with philosophy.",
   "about_dream": "Life didn't let me become a doctor, so I gave that dream a new meaning. I turned to what I do best, information systems, with one goal: to build the best software in the world, above all for health. Today I work at the crossroads of healthcare, digital health, data science, bioinformatics and software engineering, in projects such as AHI (NASA Space Apps 2026 Global Nominee) and BioTech LIMS.",
-  "about_inclusive": "I'm autistic (level 1 support) with high abilities, and that shapes how I build. I channel my love for science into scalable and inclusive systems, with features like the audio description and keyboard navigation of AHI.",
+  "about_inclusive": "I'm autistic (level 1 support) with high abilities, and that shapes how I build. I channel my passion for science into scalable and inclusive systems, with features like the audio description and keyboard navigation of AHI.",
   "about_strengths_title": "My strengths",
   "about_strengths_1": "I connect science and engineering: I teach biology and build health and bioinformatics software.",
   "about_strengths_2": "I learn on my own and fast: Harvard's CS50x and certifications from Anthropic, Oracle and Cambridge.",
@@ -82,5 +82,10 @@
   "theme_toggle_to_dark": "Activate dark mode",
 
   "featured_gallery": "{count, plural, one {View image} other {View # images}}",
-  "featured_gallery_label": "Open {title} images"
+  "featured_gallery_label": "Open {title} images",
+
+  "about_infinity_label": "Autism spectrum infinity symbol",
+  "about_giftedness_label": "High abilities/giftedness symbol",
+  "about_motto_label": "My motto",
+  "about_motto": "Be the best version of yourself every day, always evolve, both intellectually and morally!"
 }

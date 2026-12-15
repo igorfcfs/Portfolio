@@ -14,7 +14,7 @@
   "about_heading": "Sobre Mim",
   "about_p1": "Olá! Sou o Igor Fernando Casita Ferreira da Silva, brasileiro, de Taboão da Serra, São Paulo. A medicina foi minha primeira paixão: desde criança eu sonhava em ser médico. Essa curiosidade virou amor pelas ciências da natureza, principalmente pela física, por entender o universo e pela exploração espacial, sempre lado a lado com a filosofia.",
   "about_dream": "A vida não me permitiu ser médico, então ressignifiquei esse sonho. Foquei no que faço de melhor, sistemas de informação, com um objetivo: fazer os melhores softwares do mundo, principalmente para a saúde. Hoje atuo no encontro entre healthcare, saúde digital, ciência de dados, bioinformática e engenharia de software, em projetos como o AHI (Global Nominee no NASA Space Apps 2026) e o BioTech LIMS.",
-  "about_inclusive": "Sou autista (nível 1 de suporte) e tenho altas habilidades, e isso molda a forma como eu construo. Concentro meu amor pela ciência em sistemas escaláveis e inclusivos, com recursos como a audiodescrição e a navegação por teclado do AHI.",
+  "about_inclusive": "Sou autista (nível 1 de suporte) e tenho altas habilidades, e isso molda a forma como eu construo. Concentro minha paixão pela ciência em sistemas escaláveis e inclusivos, com recursos como a audiodescrição e a navegação por teclado do AHI.",
   "about_strengths_title": "Minhas forças",
   "about_strengths_1": "Conecto ciência e engenharia: dou aula de biologia e construo software de saúde e bioinformática.",
   "about_strengths_2": "Aprendo sozinho e rápido: CS50x de Harvard e certificações da Anthropic, da Oracle e de Cambridge.",
@@ -82,5 +82,10 @@
   "theme_toggle_to_dark": "Ativar modo escuro",
 
   "featured_gallery": "{count, plural, one {Ver imagem} other {Ver # imagens}}",
-  "featured_gallery_label": "Abrir imagens de {title}"
+  "featured_gallery_label": "Abrir imagens de {title}",
+
+  "about_infinity_label": "Símbolo do infinito do espectro autista",
+  "about_giftedness_label": "Símbolo das altas habilidades/superdotação",
+  "about_motto_label": "Meu lema",
+  "about_motto": "Seja a melhor versão de si mesmo a cada dia, evolua sempre, tanto intelectual, quanto moralmente!"
 }

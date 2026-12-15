@@ -14,7 +14,7 @@
   "about_heading": "关于我",
   "about_p1": "你好！我是 Igor Fernando Casita Ferreira da Silva，巴西人，来自圣保罗州的塔博昂-达塞拉（Taboão da Serra）。医学是我最初的热爱：从小我就梦想成为一名医生。这份好奇心后来变成了对自然科学的热爱，尤其是物理学、探索宇宙的奥秘和太空探索，同时我也一直热爱哲学。",
   "about_dream": "生活没有让我成为医生，于是我赋予了这个梦想新的意义。我把精力放在自己最擅长的信息系统上，目标只有一个：打造世界上最好的软件，尤其是为健康领域。如今我专注于医疗健康、数字健康、数据科学、生物信息学和软件工程的交叉领域，代表项目有 AHI（2026 年 NASA Space Apps 全球提名）和 BioTech LIMS。",
-  "about_inclusive": "我是一名自闭症人士（一级支持需求），同时具有高能力（超常）特质，这塑造了我构建软件的方式。我把对科学的热爱投入到可扩展且包容的系统中，例如 AHI 的音频描述和键盘导航功能。",
+  "about_inclusive": "我是一名自闭症人士（一级支持需求），同时具有高能力（超常）特质，这塑造了我构建软件的方式。我把对科学的激情投入到可扩展且包容的系统中，例如 AHI 的音频描述和键盘导航功能。",
   "about_strengths_title": "我的优势",
   "about_strengths_1": "我连接科学与工程：我教授生物学，也开发健康和生物信息学软件。",
   "about_strengths_2": "我自学能力强、学得快：完成了哈佛 CS50x，并获得 Anthropic、Oracle 和剑桥的认证。",
@@ -82,5 +82,10 @@
   "projects_filter_all": "全部",
   "projects_github_link": "GitHub 链接",
   "projects_external_link": "外部链接",
-  "projects_no_results": "没有符合此筛选条件的项目。"
+  "projects_no_results": "没有符合此筛选条件的项目。",
+
+  "about_infinity_label": "自闭症谱系无限符号",
+  "about_giftedness_label": "高能力/资优符号",
+  "about_motto_label": "我的座右铭",
+  "about_motto": "每天都做最好的自己，永远不断进步，无论在智识上还是在道德上！"
 }
