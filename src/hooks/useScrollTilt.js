@@ -4,8 +4,7 @@ import { useEffect } from 'react';
  * Scroll-driven 3D rotation. While the element crosses the viewport, writes
  * its position as `--scroll-progress` (-1 when it enters at the bottom, 0 at
  * the centre of the screen, 1 when it leaves at the top) on the element, so
- * the CSS can turn that into motion; with data-slides="n" it also writes
- * `--slide` (0..n-1) for image strips. Only elements on screen are
+ * the CSS can turn that into rotateX/rotateY. Only elements on screen are
  * updated, once per animation frame.
  */
 const useScrollTilt = (refs, enabled = true) => {
@@ -29,13 +28,6 @@ const useScrollTilt = (refs, enabled = true) => {
         const center = rect.top + rect.height / 2;
         const progress = Math.max(-1, Math.min(1, (vh / 2 - center) / (vh / 2 + rect.height / 2)));
         el.style.setProperty('--scroll-progress', progress.toFixed(3));
-        // Elements with data-slides also get the image to show, one at a
-        // time, as the element crosses the middle of the screen.
-        const slides = Number(el.dataset.slides || 0);
-        if (slides > 1) {
-          const t = Math.max(0, Math.min(1, (progress + 0.6) / 1.2));
-          el.style.setProperty('--slide', String(Math.min(slides - 1, Math.floor(t * slides))));
-        }
       });
     };
     const schedule = () => {

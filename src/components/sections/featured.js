@@ -5,7 +5,7 @@ import styled from 'styled-components';
 import sr from '@utils/sr';
 import { srConfig } from '@config';
 import { Icon } from '@components/icons';
-import { usePrefersReducedMotion, useScrollTilt } from '@hooks';
+import { usePrefersReducedMotion } from '@hooks';
 import Lightbox from '../lightbox';
 // 1. Importar useIntl
 import { FormattedMessage, useIntl } from 'gatsby-plugin-intl';
@@ -247,10 +247,9 @@ const StyledProject = styled.li`
     }
   }
 
-  /* The pointer tilts the card a little (--hover-rx/ry). Scrolling slides
-     the strip of the project's images sideways: --scroll-progress (from
-     useScrollTilt) runs -1..1 while the card crosses the screen; the hook
-     turns it into --slide, and the strip moves one whole image at a time. */
+  /* The pointer tilts the card a little (--hover-rx/ry). The strip of the
+     project's images moves one whole image at a time on its own timer
+     (--slide, set from React), independent of the page scroll. */
   .project-image-inner {
     ${({ theme }) => theme.mixins.boxShadow};
     position: relative;
@@ -438,6 +437,11 @@ const Featured = () => {
   // the screen; lazy loading alone never fetches them, because they sit
   // sideways outside the card's clipped window.
   const [nearStrips, setNearStrips] = useState({});
+  // Current image of each strip. Strips advance on a timer only while on
+  // screen, not hovered or focused, the tab is visible and motion is allowed.
+  const [slides, setSlides] = useState({});
+  const visibleStrips = useRef(new Set());
+  const pausedStrips = useRef(new Set());
 
   useEffect(() => {
     const elements = revealImages.current.filter(Boolean);
@@ -460,7 +464,50 @@ const Featured = () => {
     return () => observer.disconnect();
   }, []);
 
-  useScrollTilt(revealImages, !prefersReducedMotion);
+  useEffect(() => {
+    const elements = revealImages.current.filter(Boolean);
+    if (prefersReducedMotion || !elements.length || typeof IntersectionObserver === 'undefined') {
+      return undefined;
+    }
+    const visible = visibleStrips.current;
+    const observer = new IntersectionObserver(
+      entries => {
+        entries.forEach(entry => {
+          const index = elements.indexOf(entry.target);
+          if (entry.isIntersecting) {
+            visible.add(index);
+          } else {
+            visible.delete(index);
+          }
+        });
+      },
+      { threshold: 0.4 },
+    );
+    elements.forEach(el => observer.observe(el));
+    const timer = setInterval(() => {
+      if (document.hidden || !visible.size) {
+        return;
+      }
+      setSlides(prev => {
+        const next = { ...prev };
+        visible.forEach(index => {
+          const count = Number(elements[index].dataset.slides || 0);
+          if (count > 1 && !pausedStrips.current.has(index)) {
+            next[index] = ((prev[index] || 0) + 1) % count;
+          }
+        });
+        return next;
+      });
+    }, 3200);
+    return () => {
+      observer.disconnect();
+      clearInterval(timer);
+      visible.clear();
+    };
+  }, [prefersReducedMotion]);
+
+  const pauseStrip = index => pausedStrips.current.add(index);
+  const resumeStrip = index => pausedStrips.current.delete(index);
 
   // Pointer tilt + glare position, written as CSS variables (no re-render).
   const handleTilt = e => {
@@ -560,7 +607,13 @@ const Featured = () => {
                     data-slides={galleryImages.length}
                     ref={el => (revealImages.current[i] = el)}
                     onPointerMove={handleTilt}
-                    onPointerLeave={resetTilt}
+                    onPointerEnter={() => pauseStrip(i)}
+                    onPointerLeave={e => {
+                      resetTilt(e);
+                      resumeStrip(i);
+                    }}
+                    onFocus={() => pauseStrip(i)}
+                    onBlur={() => resumeStrip(i)}
                     onClick={() => setLightbox({ images: galleryImages, title })}
                     aria-label={intl.formatMessage(
                       { id: 'featured_gallery_label', defaultMessage: 'Open {title} images' },
@@ -568,7 +621,10 @@ const Featured = () => {
                     )}
                   >
                     {galleryImages.length > 1 ? (
-                      <span className="strip-window" style={{ '--n': galleryImages.length }}>
+                      <span
+                        className="strip-window"
+                        style={{ '--n': galleryImages.length, '--slide': slides[i] || 0 }}
+                      >
                         <span className="strip">
                           {galleryImages.map((g, n) => (
                             <span className="slide" key={n}>
