@@ -300,14 +300,14 @@ const StyledJourney = styled.section`
      stage, so the frame shrinks and the card text is clamped. */
   @media (max-height: 600px) {
     .stage {
-      gap: 8px;
-      padding: 56px 0 8px;
+      gap: 6px;
+      padding: calc(var(--nav-scroll-height) + 4px) 0 6px;
     }
     .frame {
-      height: 42vh;
+      height: 36vh;
       min-height: 0;
     }
-    .card {
+    .stage .card {
       min-height: 0;
       padding: 10px 14px;
 
@@ -358,8 +358,8 @@ const StyledJourney = styled.section`
 `;
 
 // `linkable` is false where the text is not shown on screen (the sr-only
-// list) and the stage link is kept out of the tab order, being aria-hidden.
-const StopText = ({ stop, linkLabel, linkable = true }) => (
+// list); `focusable` is false inside the aria-hidden stage.
+const StopText = ({ stop, linkLabel, linkable = true, focusable = true }) => (
   <>
     {stop.year && <span className="year">{stop.year}</span>}
     <h3>{stop.title}</h3>
@@ -369,7 +369,12 @@ const StopText = ({ stop, linkLabel, linkable = true }) => (
       {stop.link && linkable && (
         <>
           {' '}
-          <a href={stop.link} aria-label={linkLabel} title={linkLabel} tabIndex={-1}>
+          <a
+            href={stop.link}
+            aria-label={linkLabel}
+            title={linkLabel}
+            tabIndex={focusable ? undefined : -1}
+          >
             →
           </a>
         </>
@@ -382,6 +387,7 @@ StopText.propTypes = {
   stop: PropTypes.object.isRequired,
   linkLabel: PropTypes.string,
   linkable: PropTypes.bool,
+  focusable: PropTypes.bool,
 };
 
 const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
@@ -636,7 +642,7 @@ const Journey = () => {
 
           <div className="card">
             <div className="card-body" key={active}>
-              <StopText stop={current} linkLabel={linkLabel} />
+              <StopText stop={current} linkLabel={linkLabel} focusable={false} />
             </div>
           </div>
 
