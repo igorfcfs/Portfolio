@@ -14,7 +14,7 @@
   "about_heading": "Sobre Mí",
   "about_p1": "¡Hola! Soy Igor Fernando Casita Ferreira da Silva, brasileño, de Taboão da Serra, São Paulo. La medicina fue mi primera pasión: desde niño soñaba con ser médico. Esa curiosidad se convirtió en amor por las ciencias naturales, sobre todo por la física, por entender el universo y por la exploración espacial, siempre junto a la filosofía.",
   "about_dream": "La vida no me permitió ser médico, así que le di un nuevo sentido a ese sueño. Me enfoqué en lo que mejor hago, los sistemas de información, con un objetivo: crear el mejor software del mundo, sobre todo para la salud. Hoy trabajo en la intersección entre healthcare, salud digital, ciencia de datos, bioinformática e ingeniería de software, en proyectos como AHI (Global Nominee en NASA Space Apps 2026) y BioTech LIMS.",
-  "about_inclusive": "Soy autista (nivel 1 de apoyo) y tengo altas capacidades, y eso define cómo construyo. Concentro mi amor por la ciencia en sistemas escalables e inclusivos, con funciones como la audiodescripción y la navegación por teclado de AHI.",
+  "about_inclusive": "Soy autista (nivel 1 de apoyo) y tengo altas capacidades, y eso define cómo construyo. Concentro mi pasión por la ciencia en sistemas escalables e inclusivos, con funciones como la audiodescripción y la navegación por teclado de AHI.",
   "about_strengths_title": "Mis fortalezas",
   "about_strengths_1": "Conecto ciencia e ingeniería: enseño biología y creo software de salud y bioinformática.",
   "about_strengths_2": "Aprendo por mi cuenta y rápido: CS50x de Harvard y certificaciones de Anthropic, Oracle y Cambridge.",
@@ -82,5 +82,10 @@
   "projects_filter_all": "Todos",
   "projects_github_link": "Enlace de GitHub",
   "projects_external_link": "Enlace externo",
-  "projects_no_results": "Ningún proyecto coincide con este filtro."
+  "projects_no_results": "Ningún proyecto coincide con este filtro.",
+
+  "about_infinity_label": "Símbolo del infinito del espectro autista",
+  "about_giftedness_label": "Símbolo de las altas capacidades/superdotación",
+  "about_motto_label": "Mi lema",
+  "about_motto": "¡Sé la mejor versión de ti mismo cada día, evoluciona siempre, tanto intelectual como moralmente!"
 }
