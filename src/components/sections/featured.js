@@ -516,6 +516,7 @@ const Featured = () => {
         if (count > 1 && current === count) {
           // Still on the copy (its transitionend never came): jump now.
           jumpToStart(index);
+          next[index] = 0;
         } else if (count > 1 && !pausedStrips.current.has(index)) {
           next[index] = current + 1;
         }
