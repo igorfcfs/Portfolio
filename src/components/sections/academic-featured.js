@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { useStaticQuery, graphql } from 'gatsby';
 import { GatsbyImage, getImage } from 'gatsby-plugin-image';
 import styled from 'styled-components';
@@ -7,13 +7,7 @@ import { srConfig } from '@config';
 import { Icon } from '@components/icons';
 import { usePrefersReducedMotion } from '@hooks';
 import { FormattedMessage, useIntl } from 'gatsby-plugin-intl';
-import { palette, alpha } from '@styles/palette';
-
-// --- FUNÇÃO DNA REALISTA (Mesma de antes) ---
-const getRealisticDna = (color) => {
-  const c = color.replace('#', '%23');
-  return `url("data:image/svg+xml,%3Csvg width='40' height='120' viewBox='0 0 40 120' xmlns='http://www.w3.org/2000/svg'%3E%3Cdefs%3E%3Cstyle%3E.back%7Bstroke:${c};stroke-width:1.5;opacity:0.3;fill:none%7D.front%7Bstroke:${c};stroke-width:2.5;fill:none%7D.rung%7Bstroke:${c};stroke-width:1;opacity:0.6%7D.dot%7Bfill:${c}%7D%3C/style%3E%3C/defs%3E%3Cpath class='back' d='M30,0 C30,30 10,30 10,60 S30,90 30,120' /%3E%3Cline class='rung' x1='12' y1='10' x2='28' y2='10' /%3E%3Cline class='rung' x1='10' y1='20' x2='30' y2='20' /%3E%3Cline class='rung' x1='10' y1='30' x2='30' y2='30' /%3E%3Cline class='rung' x1='10' y1='40' x2='30' y2='40' /%3E%3Cline class='rung' x1='12' y1='50' x2='28' y2='50' /%3E%3Cline class='rung' x1='12' y1='70' x2='28' y2='70' /%3E%3Cline class='rung' x1='10' y1='80' x2='30' y2='80' /%3E%3Cline class='rung' x1='10' y1='90' x2='30' y2='90' /%3E%3Cline class='rung' x1='10' y1='100' x2='30' y2='100' /%3E%3Cline class='rung' x1='12' y1='110' x2='28' y2='110' /%3E%3Cpath class='front' d='M10,0 C10,30 30,30 30,60 S10,90 10,120' /%3E%3Ccircle class='dot' cx='10' cy='0' r='1.5'/%3E%3Ccircle class='dot' cx='30' cy='60' r='1.5'/%3E%3Ccircle class='dot' cx='10' cy='120' r='1.5'/%3E%3C/svg%3E")`;
-};
+import DnaHelix from '../dna-helix';
 
 const StyledAcademicSection = styled.section`
   padding-top: 100px;
@@ -30,61 +24,6 @@ const TimelineContainer = styled.div`
   position: relative;
   max-width: 1000px;
   margin: 0 auto;
-`;
-
-// --- CORREÇÃO AQUI: Posicionamento da Linha ---
-const LineBase = styled.div`
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 40px; 
-  z-index: 0;
-  
-  /* DESKTOP: Centralizado */
-  left: 50%;
-  transform: translateX(-50%);
-
-  background-image: ${() => getRealisticDna(palette.dark['dark-slate'])};
-  background-repeat: repeat-y;
-  background-position: center top;
-  opacity: 0.4;
-
-  /* MOBILE: Encostado na Esquerda */
-  @media (max-width: 768px) {
-    left: 10px; /* Pequena margem da borda da tela */
-    transform: none; /* <--- IMPORTANTE: Remove a centralização */
-  }
-`;
-
-const LineProgress = styled.div`
-  position: absolute;
-  top: 0;
-  width: 40px;
-  z-index: 1;
-  height: 0;
-  transition: height 0.1s linear;
-  overflow: hidden;
-
-  /* DESKTOP: Centralizado */
-  left: 50%;
-  transform: translateX(-50%);
-
-  &::after {
-    content: '';
-    display: block;
-    width: 100%;
-    height: 10000px; 
-    background-image: ${() => getRealisticDna(palette.dark.accent)};
-    background-repeat: repeat-y;
-    background-position: center top;
-    filter: drop-shadow(0 0 2px ${alpha(palette.dark.accent, 0.4)});
-  }
-
-  /* MOBILE: Encostado na Esquerda */
-  @media (max-width: 768px) {
-    left: 10px; /* Mesma posição do Base */
-    transform: none;
-  }
 `;
 
 const StyledDegreeGrid = styled.ul`
@@ -125,7 +64,8 @@ const StyledDegree = styled.li`
 
     /* MOBILE: Alinhado com o DNA na esquerda */
     @media (max-width: 768px) {
-      left: 30px; /* 10px (margem) + 20px (metade do DNA) = 30px centro */
+      left: 30px; /* centro do DNA no mobile */
+      transform: translateX(-50%);
     }
   }
 
@@ -414,35 +354,7 @@ const AcademicFeatured = () => {
 
   const revealTitle = useRef(null);
   const revealDegrees = useRef([]);
-  const containerRef = useRef(null);
-  const [lineHeight, setLineHeight] = useState(0);
   const prefersReducedMotion = usePrefersReducedMotion();
-
-  useEffect(() => {
-    const handleScroll = () => {
-      if (!containerRef.current) return;
-
-      const container = containerRef.current;
-      const rect = container.getBoundingClientRect();
-      const windowHeight = window.innerHeight;
-
-      const start = rect.top;
-      const totalHeight = rect.height;
-      
-      const offset = windowHeight * 0.6;
-      let scrolled = offset - start;
-
-      if (scrolled < 0) scrolled = 0;
-      if (scrolled > totalHeight) scrolled = totalHeight;
-
-      setLineHeight(scrolled);
-    };
-
-    window.addEventListener('scroll', handleScroll);
-    handleScroll();
-
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
 
   useEffect(() => {
     if (prefersReducedMotion) return;
@@ -456,9 +368,8 @@ const AcademicFeatured = () => {
         <FormattedMessage id="academic_featured_heading" defaultMessage="Academic Journey" />
       </h2>
 
-      <TimelineContainer ref={containerRef}>
-        <LineBase />
-        <LineProgress style={{ height: `${lineHeight}px` }} />
+      <TimelineContainer>
+        <DnaHelix />
 
         <StyledDegreeGrid>
           {featuredDegrees &&
