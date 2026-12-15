@@ -368,6 +368,7 @@ export default function createDnaScene(
   let view = { top: 0, height: 1, width: 1 };
   let fillTarget = 0;
   let fill = 0;
+  let primed = false;
   let raf = 0;
   let running = false;
   let lastFrame = 0;
@@ -581,6 +582,11 @@ export default function createDnaScene(
       const st = getState();
       view = st.view;
       fillTarget = st.fill;
+      // A new scene starts at the current scroll fill instead of easing from 0.
+      if (!primed) {
+        fill = fillTarget;
+        primed = true;
+      }
     }
     const dt = lastNow ? Math.min(0.1, (now - lastNow) / 1000) : 0;
     lastNow = now;

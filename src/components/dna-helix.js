@@ -246,6 +246,11 @@ const DnaHelix = () => {
     ro.observe(column);
     window.addEventListener('resize', scheduleResize);
 
+    // Opening/closing the mobile menu toggles body classes that change
+    // overflow, and with it whether sticky is in effect: re-sync the canvas.
+    const bodyObserver = new MutationObserver(onScroll);
+    bodyObserver.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+
     const themeObserver = new MutationObserver(() => scene && scene.setTheme(currentTheme()));
     themeObserver.observe(document.documentElement, {
       attributes: true,
@@ -296,6 +301,7 @@ const DnaHelix = () => {
       io.disconnect();
       ro.disconnect();
       themeObserver.disconnect();
+      bodyObserver.disconnect();
       motionQuery.removeEventListener('change', onMotionChange);
       document.removeEventListener('visibilitychange', onVisibility);
       canvas.removeEventListener('webglcontextlost', onContextLost);
