@@ -9,6 +9,7 @@ import idleClip from '@images/kat/kat-idle.mp4';
 import danceClip from '@images/kat/kat-dance.mp4';
 import shyClip from '@images/kat/kat-shy.mp4';
 import boredClip from '@images/kat/kat-bored.mp4';
+import grinClip from '@images/kat/kat-grin.mp4';
 
 // ---------------------------------------------------------------------------
 // Kat: the chat assistant's kitten, animated from short video clips.
@@ -57,10 +58,9 @@ const CLIPS = {
   // Paw over the mouth with heart eyes: held between these times (s).
   shy: { src: shyClip, holdAt: 1.8 },
   bored: { src: boredClip },
+  // Big open grin with a happy hop: launcher hover or tap.
+  grin: { src: grinClip },
 };
-// The grin clip is still to be made: until then (null) the launcher
-// greets with a happy hop on the still image instead.
-const GRIN = null;
 
 const VERTEX = `
 attribute vec2 p;
@@ -323,14 +323,6 @@ class ClipPlayer {
   }
 }
 
-const hop = keyframes`
-  0%   { transform: translateY(0) scale(1, 1); }
-  15%  { transform: translateY(0) scale(1.06, 0.92); }
-  45%  { transform: translateY(-14%) scale(0.96, 1.05); }
-  75%  { transform: translateY(0) scale(1.05, 0.94); }
-  100% { transform: translateY(0) scale(1, 1); }
-`;
-
 const lovePulse = keyframes`
   0%, 100% { transform: scale(1); }
   50%      { transform: scale(1.03); }
@@ -365,10 +357,6 @@ const Stage = styled.span`
 
   &.held {
     animation: ${lovePulse} 1.4s ease-in-out infinite;
-  }
-
-  &.hop {
-    animation: ${hop} 0.55s ease-out 2;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -434,7 +422,7 @@ const KatAvatar = ({ context, dancing, loveSignal, activity, boredAfter, classNa
       return undefined;
     }
     playerRef.current = player;
-    player.preload(context === 'header' ? ['idle', 'dance', 'shy', 'bored'] : ['idle', 'bored', GRIN].filter(Boolean));
+    player.preload(context === 'header' ? ['idle', 'dance', 'shy', 'bored'] : ['idle', 'bored', 'grin']);
     setReady(true);
     return () => {
       player.destroy();
@@ -532,6 +520,10 @@ const KatAvatar = ({ context, dancing, loveSignal, activity, boredAfter, classNa
 
   // The scheduler: turns `want` into clips.
   const playing = useRef(null);
+  const grinShown = useRef(false);
+  if (want !== 'grin') {
+    grinShown.current = false;
+  }
   useEffect(() => {
     const player = playerRef.current;
     if (!ready || !player) {
@@ -540,6 +532,9 @@ const KatAvatar = ({ context, dancing, loveSignal, activity, boredAfter, classNa
     const done = name => {
       if (playing.current === name) {
         playing.current = null;
+      }
+      if (name === 'grin') {
+        grinShown.current = true;
       }
       setHeld(false);
       setEnded(n => n + 1);
@@ -552,16 +547,14 @@ const KatAvatar = ({ context, dancing, loveSignal, activity, boredAfter, classNa
     };
 
     const busy = playing.current;
-    const LOOPS = { dance: ['dance', { loop: true }], hold: ['shy', { hold: true }] };
-    if (GRIN) {
-      LOOPS.grin = [GRIN, { loop: true }];
-    }
+    const LOOPS = {
+      grin: ['grin', {}],
+      dance: ['dance', { loop: true }],
+      hold: ['shy', { hold: true }],
+    };
 
-    if (want === 'grin' && !GRIN) {
-      // The hop plays on the still: fade out anything else.
-      if (busy) {
-        player.finish();
-      }
+    if (want === 'grin' && grinShown.current && busy !== 'grin') {
+      // Once per hover: after the grin she rests until the pointer leaves.
     } else if (LOOPS[want]) {
       if (busy === want) {
         if (want === 'hold') {
@@ -574,7 +567,9 @@ const KatAvatar = ({ context, dancing, loveSignal, activity, boredAfter, classNa
         start(want, ...LOOPS[want]);
         setHeld(want === 'hold');
       }
-    } else if (busy === 'grin' || busy === 'dance') {
+    } else if (busy === 'grin') {
+      // short: let her finish the grin
+    } else if (busy === 'dance') {
       player.stop();
     } else if (busy === 'hold') {
       setHeld(false);
@@ -604,7 +599,7 @@ const KatAvatar = ({ context, dancing, loveSignal, activity, boredAfter, classNa
       onPointerEnter={e => e.pointerType === 'mouse' && setHover(true)}
       onPointerLeave={() => setHover(false)}
       onPointerDown={e => e.pointerType !== 'mouse' && setTap(n => n + 1)}>
-      <Stage className={held ? 'held' : want === 'grin' && !GRIN ? 'hop' : undefined}>
+      <Stage className={held ? 'held' : undefined}>
         <Still>
           <img src={stillImg} alt="" width={FRAME_W} height={FRAME_H} decoding="async" />
           <Eyes>
