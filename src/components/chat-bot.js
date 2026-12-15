@@ -146,7 +146,8 @@ const labelSlide = keyframes`
 // ---------------------------------------------------------------------------
 const Wrapper = styled.div`
   position: fixed;
-  bottom: 32px;
+  /* low enough that Kat stays below the email in the right-hand column */
+  bottom: 8px;
   right: 32px;
   z-index: 9999;
   display: flex;

@@ -25,8 +25,9 @@ import boredClip from '@images/kat/kat-bored.mp4';
 // - launcher (chat closed): hovering or tapping her makes her grin and hop.
 // - header (chat open): hovering her makes her cover her mouth with a paw,
 //   with heart eyes, held while the pointer stays; while `dancing` she
-//   dances; each `loveSignal` bump shows the heart eyes once; after
-//   `boredAfter` ms with no `activity` she rolls her eyes.
+//   dances; each `loveSignal` bump shows the heart eyes once.
+// - both: after `boredAfter` ms with no `activity` (or hover) she rolls
+//   her eyes.
 // - now and then, when nothing else is going on, she plays an idle clip.
 // - prefers-reduced-motion, no WebGL, or a browser that refuses to play
 //   (e.g. iOS Low Power Mode): she stays on the still image.
@@ -433,7 +434,7 @@ const KatAvatar = ({ context, dancing, loveSignal, activity, boredAfter, classNa
       return undefined;
     }
     playerRef.current = player;
-    player.preload(context === 'header' ? ['idle', 'dance', 'shy', 'bored'] : ['idle', GRIN].filter(Boolean));
+    player.preload(context === 'header' ? ['idle', 'dance', 'shy', 'bored'] : ['idle', 'bored', GRIN].filter(Boolean));
     setReady(true);
     return () => {
       player.destroy();
@@ -491,14 +492,15 @@ const KatAvatar = ({ context, dancing, loveSignal, activity, boredAfter, classNa
     }
   }, [loveSignal]);
 
-  // Bored after a while without activity (header only), again and again.
+  // Bored after a while without activity, again and again. On the launcher
+  // that means a while without anyone hovering her.
   useEffect(() => {
-    if (context !== 'header' || !boredAfter || dancing || hover) {
+    if (!boredAfter || dancing || hover) {
       return undefined;
     }
     const t = setTimeout(() => setPending(p => p || 'bored'), boredAfter);
     return () => clearTimeout(t);
-  }, [activity, context, boredAfter, hover, dancing, pending]);
+  }, [activity, boredAfter, hover, dancing, pending]);
 
   // A tap celebrates briefly on touch screens, which have no hover.
   useEffect(() => {
