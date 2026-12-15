@@ -81,6 +81,9 @@ const GlobalStyle = createGlobalStyle`
     width: 100%;
     min-height: 100%;
     overflow-x: hidden;
+    /* clip (not hidden) keeps body from becoming a scroll container, so
+       position: sticky works inside sections (the DNA canvas relies on it). */
+    overflow-x: clip;
     -moz-osx-font-smoothing: grayscale;
     -webkit-font-smoothing: antialiased;
     background-color: var(--navy);
