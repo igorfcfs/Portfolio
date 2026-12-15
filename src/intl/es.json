@@ -72,9 +72,5 @@
   "projects_filter_all": "Todos",
   "projects_github_link": "Enlace de GitHub",
   "projects_external_link": "Enlace externo",
-  "projects_no_results": "Ningún proyecto coincide con este filtro.",
-
-  "journey_heading": "Mi Trayectoria",
-  "journey_intro": "Desplázate y recórrela conmigo.",
-  "journey_link": "Ver proyecto"
+  "projects_no_results": "Ningún proyecto coincide con este filtro."
 }

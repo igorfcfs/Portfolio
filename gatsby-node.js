@@ -30,14 +30,6 @@ exports.createSchemaCustomization = ({ actions }) => {
       end: Date @dateformat
       image: File @fileByRelativePath
     }
-    type JourneyStop {
-      year: String
-      title: String
-      place: String
-      text: String
-      scene: String
-      link: String
-    }
     type MarkdownRemark implements Node {
       frontmatter: Frontmatter
     }
@@ -64,7 +56,6 @@ exports.createSchemaCustomization = ({ actions }) => {
       draft: Boolean
       certifications: [Certification]
       institutes: [Institute]
-      stops: [JourneyStop]
     }
   `;
   createTypes(typeDefs);

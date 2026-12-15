@@ -72,9 +72,5 @@
   "theme_toggle_to_dark": "Activate dark mode",
 
   "featured_gallery": "{count, plural, one {View image} other {View # images}}",
-  "featured_gallery_label": "Open {title} images",
-
-  "journey_heading": "My Journey",
-  "journey_intro": "Scroll and walk through it with me.",
-  "journey_link": "See project"
+  "featured_gallery_label": "Open {title} images"
 }

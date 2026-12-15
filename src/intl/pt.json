@@ -72,9 +72,5 @@
   "theme_toggle_to_dark": "Ativar modo escuro",
 
   "featured_gallery": "{count, plural, one {Ver imagem} other {Ver # imagens}}",
-  "featured_gallery_label": "Abrir imagens de {title}",
-
-  "journey_heading": "Minha Jornada",
-  "journey_intro": "Role a página e percorra comigo.",
-  "journey_link": "Ver projeto"
+  "featured_gallery_label": "Abrir imagens de {title}"
 }

@@ -13,9 +13,6 @@ const GlobalStyle = createGlobalStyle`
     width: 100%;
     scroll-behavior: smooth;
     overflow-x: hidden;
-    /* clip, unlike hidden, does not make a scroll container, so the
-       journey's position: sticky stage keeps working. */
-    overflow-x: clip;
   }
 
   html,
@@ -84,7 +81,6 @@ const GlobalStyle = createGlobalStyle`
     width: 100%;
     min-height: 100%;
     overflow-x: hidden;
-    overflow-x: clip;
     -moz-osx-font-smoothing: grayscale;
     -webkit-font-smoothing: antialiased;
     background-color: var(--navy);

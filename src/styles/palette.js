@@ -42,13 +42,6 @@ const dark = {
   accent: '#38bdf8',
   pink: '#f57dff',
   blue: '#57cbff',
-  // Avatar (journey section): suit and skin tones taken from the photo.
-  'avatar-suit': '#1d2536',
-  'avatar-suit-dark': '#141a27',
-  'avatar-shirt': '#f2f4f8',
-  'avatar-tie': '#0e1320',
-  'avatar-skin': '#d9a88c',
-  'avatar-shoe': '#0a0c11',
 };
 
 const light = {
@@ -64,13 +57,6 @@ const light = {
   accent: '#0284c7',
   pink: '#c026d3',
   blue: '#0284c7',
-  // Avatar (journey section): suit and skin tones taken from the photo.
-  'avatar-suit': '#1d2536',
-  'avatar-suit-dark': '#141a27',
-  'avatar-shirt': '#f2f4f8',
-  'avatar-tie': '#0e1320',
-  'avatar-skin': '#d9a88c',
-  'avatar-shoe': '#0a0c11',
 };
 
 // Canvas-drawn visuals (globe.js, interactive-background.js) sit on a

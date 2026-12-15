@@ -72,9 +72,5 @@
   "projects_filter_all": "全部",
   "projects_github_link": "GitHub 链接",
   "projects_external_link": "外部链接",
-  "projects_no_results": "没有符合此筛选条件的项目。",
-
-  "journey_heading": "我的历程",
-  "journey_intro": "向下滚动，和我一起走一遍。",
-  "journey_link": "查看项目"
+  "projects_no_results": "没有符合此筛选条件的项目。"
 }
