@@ -765,6 +765,11 @@ const ChatBot = () => {
     if (openTimer.current) {
       return;
     }
+    // Touch screens: open right away; Kat grins in the chat instead.
+    if (window.matchMedia && window.matchMedia('(hover: none)').matches) {
+      setOpen(true);
+      return;
+    }
     openTimer.current = setTimeout(() => {
       openTimer.current = null;
       setOpen(true);
