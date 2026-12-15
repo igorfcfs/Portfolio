@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import styled, { keyframes, css } from 'styled-components';
 import { useIntl } from 'gatsby-plugin-intl';
+import KatMascot, { KAT_COLORS } from './kat-mascot';
 
 const ENDPOINT =
   typeof window !== 'undefined' && window.location.hostname === 'localhost'
@@ -110,6 +111,13 @@ const LABEL_BY_LOCALE = {
   zh: { title: '与 Kat 对话', subtitle: 'Igor 的 AI 助手', topics: '话题' },
 };
 
+const HEADER_BY_LOCALE = {
+  pt: { role: 'Katherine · assistente de IA do Igor', online: 'Online', avatar: 'Kat, gatinha mascote da assistente' },
+  en: { role: "Katherine · Igor's AI assistant", online: 'Online', avatar: "Kat, the assistant's kitten mascot" },
+  es: { role: 'Katherine · asistente de IA de Igor', online: 'En línea', avatar: 'Kat, la gatita mascota de la asistente' },
+  zh: { role: 'Katherine · Igor 的 AI 助手', online: '在线', avatar: 'Kat，助手的小猫吉祥物' },
+};
+
 // ---------------------------------------------------------------------------
 // Animations
 // ---------------------------------------------------------------------------
@@ -157,6 +165,23 @@ const Wrapper = styled.div`
   align-items: flex-end;
   gap: 12px;
 
+  /* Kat's visual identity: pink bow + lilac, on top of the site's theme. */
+  --kat-pink: ${KAT_COLORS.pink};
+  --kat-lilac: ${KAT_COLORS.lilac};
+  --kat-pink-soft: ${KAT_COLORS.pinkSoft};
+  --kat-gradient: linear-gradient(135deg, #ff8fc0 0%, ${KAT_COLORS.pink} 45%, ${KAT_COLORS.lilac} 100%);
+  --kat-tint: rgba(255, 95, 162, 0.14);
+  /* Text in Kat's colour, and fills that carry white icons: both have to
+     stay readable on the light theme's white surfaces too. */
+  --kat-ink: #ff7ab6;
+  --kat-text-gradient: var(--kat-gradient);
+  --kat-solid: linear-gradient(135deg, #e0377f 0%, #b83fd0 100%);
+
+  html[data-theme='light'] & {
+    --kat-ink: #c2185b;
+    --kat-text-gradient: linear-gradient(135deg, #c2185b 0%, #8e24aa 100%);
+  }
+
   @media (max-width: 480px) {
     bottom: 16px;
     right: 16px;
@@ -178,11 +203,15 @@ const BtnLabel = styled.div`
   padding: 9px 15px;
   border-radius: 14px;
   background: var(--light-navy);
-  border: 1px solid var(--accent);
-  box-shadow: 0 6px 24px var(--navy-shadow), 0 0 0 4px var(--accent-tint);
+  border: 1px solid var(--kat-pink);
+  box-shadow: 0 6px 24px var(--navy-shadow), 0 0 0 4px var(--kat-tint);
   white-space: nowrap;
   animation: ${labelSlide} 0.4s var(--easing), ${float} 3s ease-in-out infinite;
   cursor: pointer;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
 
   /* little arrow pointing to the button */
   &:after {
@@ -194,12 +223,12 @@ const BtnLabel = styled.div`
     height: 12px;
     transform: translateY(-50%) rotate(45deg);
     background: var(--light-navy);
-    border-right: 1px solid var(--accent);
-    border-top: 1px solid var(--accent);
+    border-right: 1px solid var(--kat-pink);
+    border-top: 1px solid var(--kat-pink);
   }
 
   .label-title {
-    background: linear-gradient(135deg, var(--accent), #f57dff);
+    background: var(--kat-text-gradient);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     background-clip: text;
@@ -224,10 +253,14 @@ const PingRing = styled.span`
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  background: linear-gradient(135deg, var(--accent), #f57dff);
+  background: var(--kat-gradient);
   opacity: 0;
   animation: ${ring} 2s ease-out infinite;
   pointer-events: none;
+
+  @media (prefers-reduced-motion: reduce) {
+    display: none;
+  }
 `;
 
 const PingRing2 = styled(PingRing)`
@@ -239,18 +272,18 @@ const ToggleBtn = styled.button`
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 62px;
-  height: 62px;
+  width: 66px;
+  height: 66px;
+  padding: 0;
   border-radius: 50%;
   border: none;
-  background: linear-gradient(135deg, var(--accent) 0%, #57cbff 40%, #f57dff 100%);
+  background: linear-gradient(135deg, #f0569a 0%, #e0377f 50%, #b83fd0 100%);
   background-size: 200% 200%;
-  color: var(--navy);
+  color: #fff;
   cursor: pointer;
   box-shadow:
-    0 0 0 3px var(--accent-tint-20),
-    0 8px 32px var(--accent-tint-50),
-    0 0 60px var(--accent-tint-20);
+    0 0 0 3px rgba(255, 95, 162, 0.22),
+    0 8px 28px rgba(255, 95, 162, 0.38);
   transition: var(--transition);
   flex-shrink: 0;
   animation: ${shimmer} 4s ease infinite, ${float} 3s ease-in-out infinite;
@@ -258,13 +291,32 @@ const ToggleBtn = styled.button`
   &:hover {
     transform: scale(1.12);
     box-shadow:
-      0 0 0 4px var(--accent-tint-40),
-      0 12px 40px var(--accent-tint-50),
-      0 0 80px var(--accent-tint-30);
+      0 0 0 4px rgba(255, 95, 162, 0.32),
+      0 12px 36px rgba(255, 95, 162, 0.5);
     animation: ${shimmer} 1.5s ease infinite;
   }
 
-  svg {
+  &:focus-visible {
+    outline: 2px solid var(--kat-pink);
+    outline-offset: 4px;
+  }
+
+  .kat-face {
+    width: 54px;
+    height: 54px;
+    margin-top: 4px;
+    position: relative;
+    z-index: 1;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+    &:hover {
+      animation: none;
+    }
+  }
+
+  & > svg:not(.kat-face) {
     width: 26px;
     height: 26px;
     filter: drop-shadow(0 0 6px rgba(0,0,0,0.3));
@@ -307,18 +359,23 @@ const PanelHeader = styled.div`
   flex-shrink: 0;
 
   .avatar {
-    width: 36px;
-    height: 36px;
+    position: relative;
+    width: 52px;
+    height: 52px;
     border-radius: 50%;
-    background: var(--accent);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-family: var(--font-mono);
-    font-size: 14px;
-    font-weight: 700;
-    color: var(--navy);
+    background: radial-gradient(circle at 50% 35%, #ffe3f0 0%, var(--kat-pink-soft) 60%, var(--kat-lilac) 130%);
+    box-shadow: 0 0 0 2px var(--kat-pink), 0 4px 14px rgba(255, 95, 162, 0.35);
+    overflow: hidden;
     flex-shrink: 0;
+    cursor: pointer;
+
+    svg {
+      position: absolute;
+      left: 3px;
+      top: 7px;
+      width: 46px;
+      height: 46px;
+    }
   }
 
   .info {
@@ -327,10 +384,23 @@ const PanelHeader = styled.div`
   }
 
   .name {
-    font-size: var(--fz-sm);
-    font-weight: 600;
-    color: var(--lightest-slate);
+    font-size: var(--fz-md);
+    font-weight: 700;
     line-height: 1.2;
+    background: var(--kat-text-gradient);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    width: fit-content;
+  }
+
+  .role {
+    font-size: var(--fz-xxs);
+    color: var(--slate);
+    line-height: 1.3;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .status {
@@ -463,7 +533,7 @@ const TypingIndicator = styled.div`
     width: 7px;
     height: 7px;
     border-radius: 50%;
-    background: var(--accent);
+    background: var(--kat-pink);
     animation: ${pulse} 1.2s infinite ease-in-out;
 
     &:nth-child(2) { animation-delay: 0.15s; }
@@ -486,9 +556,9 @@ const SuggestionsRow = styled.div`
 const SuggestionChip = styled.button`
   padding: 4px 10px;
   border-radius: 20px;
-  border: 1px solid var(--accent);
+  border: 1px solid var(--kat-ink);
   background: transparent;
-  color: var(--accent);
+  color: var(--kat-ink);
   font-size: 11px;
   font-family: var(--font-mono);
   cursor: pointer;
@@ -496,7 +566,7 @@ const SuggestionChip = styled.button`
   white-space: nowrap;
 
   &:hover {
-    background: var(--accent-tint);
+    background: var(--kat-tint);
   }
 `;
 
@@ -512,14 +582,19 @@ const InputRow = styled.form`
 
 const Input = styled.textarea`
   flex: 1;
-  padding: 9px 14px;
+  /* One line (20px) + padding + border = 38px, the send button's height,
+     so the text and the placeholder sit vertically centred in the box. */
+  box-sizing: border-box;
+  height: 38px;
+  min-height: 38px;
+  padding: 8px 14px;
   border-radius: 18px;
   border: 1px solid var(--lightest-navy);
   background: var(--light-navy);
   color: var(--lightest-slate);
   font-size: var(--fz-sm);
   font-family: var(--font-sans);
-  line-height: 1.45;
+  line-height: 20px;
   outline: none;
   transition: border-color 0.2s;
   min-width: 0;
@@ -528,13 +603,13 @@ const Input = styled.textarea`
      Height and overflow are driven by JS auto-resize; overflow stays
      hidden until the content actually exceeds max-height so the
      scrollbar never shows on an empty/short field. */
-  max-height: 79px;
+  max-height: 78px;
   overflow-y: hidden;
   white-space: pre-wrap;
   word-break: break-word;
 
   &:focus {
-    border-color: var(--accent);
+    border-color: var(--kat-pink);
   }
 
   &::placeholder {
@@ -558,8 +633,8 @@ const SendBtn = styled.button`
   height: 38px;
   border-radius: 50%;
   border: none;
-  background: var(--accent);
-  color: var(--navy);
+  background: var(--kat-solid);
+  color: #fff;
   cursor: pointer;
   flex-shrink: 0;
   transition: var(--transition);
@@ -578,15 +653,6 @@ const SendBtn = styled.button`
 // ---------------------------------------------------------------------------
 // Icons (inline SVG — no extra dependency)
 // ---------------------------------------------------------------------------
-const ChatIcon = () => (
-  <svg viewBox="0 0 24 24" fill="currentColor">
-    <path d="M20 2H4a2 2 0 0 0-2 2v18l4-4h14a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2z" />
-    <circle cx="8" cy="10" r="1.4" fill="var(--navy)" />
-    <circle cx="12" cy="10" r="1.4" fill="var(--navy)" />
-    <circle cx="16" cy="10" r="1.4" fill="var(--navy)" />
-  </svg>
-);
-
 const CloseIcon = () => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
     <line x1="18" y1="6" x2="6" y2="18" />
@@ -688,12 +754,16 @@ const ChatBot = () => {
   const welcomeContent = WELCOME_BY_LOCALE[locale] || WELCOME_BY_LOCALE.en;
   const label = LABEL_BY_LOCALE[locale] || LABEL_BY_LOCALE.en;
   const errors = ERROR_BY_LOCALE[locale] || ERROR_BY_LOCALE.en;
+  const header = HEADER_BY_LOCALE[locale] || HEADER_BY_LOCALE.en;
 
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState([{ role: 'assistant', content: welcomeContent }]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [streamingIdx, setStreamingIdx] = useState(-1);
+  // Bumped on every exchange so Kat "melts with love" (see kat-mascot.js).
+  const [loveSignal, setLoveSignal] = useState(0);
+  const love = () => setLoveSignal(n => n + 1);
   // Finished replies only, for screen readers: announcing the word-by-word
   // reveal would read out fragments of the same sentence over and over.
   // Announced once, when a reply (or an error) arrives, as plain text; the
@@ -764,12 +834,13 @@ const ChatBot = () => {
 
   // Auto-grow the textarea with its content (capped by CSS max-height).
   // Only enable the scrollbar once content actually overflows the cap.
-  // 3 lines (line-height 1.45 * 14px ≈ 20.3px) + vertical padding (18px) ≈ 79px.
-  const MAX_INPUT_HEIGHT = 79;
+  // 3 lines (20px each) + vertical padding (16px) + border (2px) = 78px.
+  // scrollHeight leaves out the border, which border-box sizing counts.
+  const MAX_INPUT_HEIGHT = 78;
   const autoResize = el => {
     if (!el) return;
     el.style.height = 'auto';
-    const next = el.scrollHeight;
+    const next = el.scrollHeight + (el.offsetHeight - el.clientHeight);
     el.style.height = `${Math.min(next, MAX_INPUT_HEIGHT)}px`;
     el.style.overflowY = next > MAX_INPUT_HEIGHT ? 'auto' : 'hidden';
   };
@@ -794,6 +865,7 @@ const ChatBot = () => {
     setMessages(updated);
     setInput('');
     setLoading(true);
+    love();
 
     try {
       const res = await fetch(ENDPOINT, {
@@ -815,6 +887,7 @@ const ChatBot = () => {
       setMessages(prev => [...prev, { role: 'assistant', content: reply, error: failed }]);
       announce(reply);
       streamReply(reply, assistantIdx);
+      if (!failed) love();
     } catch {
       setMessages(prev => [...prev, { role: 'assistant', content: errors.unavailable, error: true }]);
       announce(errors.unavailable);
@@ -833,10 +906,13 @@ const ChatBot = () => {
       {open && (
         <Panel>
           <PanelHeader>
-            <div className="avatar">IF</div>
+            <div className="avatar">
+              <KatMascot variant="wave" loveSignal={loveSignal} title={header.avatar} />
+            </div>
             <div className="info">
-              <div className="name">Igor's AI Assistant</div>
-              <div className="status">● Online</div>
+              <div className="name">Kat</div>
+              <div className="role">{header.role}</div>
+              <div className="status">● {header.online}</div>
             </div>
             <button className="close-btn" onClick={() => setOpen(false)} aria-label="Close chat">
               <CloseIcon />
@@ -918,7 +994,7 @@ const ChatBot = () => {
         )}
         <ToggleBtn onClick={() => setOpen(o => !o)} aria-label={open ? 'Close chat' : 'Open chat'}>
           {!open && <><PingRing /><PingRing2 /></>}
-          {open ? <CloseIcon /> : <ChatIcon />}
+          {open ? <CloseIcon /> : <KatMascot className="kat-face" loveSignal={loveSignal} />}
         </ToggleBtn>
       </ToggleBtnWrapper>
     </Wrapper>
