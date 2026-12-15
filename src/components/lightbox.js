@@ -3,6 +3,9 @@ import { createPortal } from 'react-dom';
 import PropTypes from 'prop-types';
 import styled, { keyframes } from 'styled-components';
 import { GatsbyImage } from 'gatsby-plugin-image';
+import { useIntl } from 'gatsby-plugin-intl';
+import { getA11y } from '@utils/a11y-store';
+import { speak, stopSpeaking } from '@utils/speech';
 
 const fadeIn = keyframes`
   from { opacity: 0; }
@@ -121,6 +124,7 @@ const StyledOverlay = styled.div`
  * 3D tilt) can't trap the `position: fixed` overlay inside a card.
  */
 const Lightbox = ({ images, startIndex = 0, title = '', onClose }) => {
+  const intl = useIntl();
   const [index, setIndex] = useState(startIndex);
   const closeRef = useRef(null);
   const overlayRef = useRef(null);
@@ -171,6 +175,21 @@ const Lightbox = ({ images, startIndex = 0, title = '', onClose }) => {
     };
   }, [go, onClose]);
 
+  // Audio description on: say which image is showing as the visitor flips
+  // through (the caption shows "title · 2 / 5", the voice says the same).
+  useEffect(() => {
+    const { speechOn, speechRate } = getA11y();
+    if (speechOn) {
+      speak(intl.formatMessage({ id: 'a11y_image_of' }, { title, n: index + 1, count }), {
+        locale: intl.locale,
+        rate: speechRate,
+        interrupt: true,
+      });
+    }
+  }, [index]);
+  // Closing the gallery ends its announcement too.
+  useEffect(() => () => getA11y().speechOn && stopSpeaking(), []);
+
   const current = images[index];
 
   return createPortal(
@@ -194,7 +213,7 @@ const Lightbox = ({ images, startIndex = 0, title = '', onClose }) => {
         }
       }}
     >
-      <button ref={closeRef} className="lightbox-close" onClick={onClose} aria-label="Close">
+      <button ref={closeRef} className="lightbox-close" onClick={onClose} aria-label={intl.formatMessage({ id: 'a11y_lightbox_close' })}>
         ×
       </button>
 
@@ -208,10 +227,10 @@ const Lightbox = ({ images, startIndex = 0, title = '', onClose }) => {
 
       {count > 1 && (
         <>
-          <button className="lightbox-prev" onClick={() => go(-1)} aria-label="Previous image">
+          <button className="lightbox-prev" onClick={() => go(-1)} aria-label={intl.formatMessage({ id: 'a11y_lightbox_prev' })}>
             ‹
           </button>
-          <button className="lightbox-next" onClick={() => go(1)} aria-label="Next image">
+          <button className="lightbox-next" onClick={() => go(1)} aria-label={intl.formatMessage({ id: 'a11y_lightbox_next' })}>
             ›
           </button>
         </>

@@ -1,6 +1,9 @@
 import React, { useState, useRef, useEffect } from 'react';
 import styled, { keyframes, css } from 'styled-components';
 import { useIntl } from 'gatsby-plugin-intl';
+import { getA11y } from '@utils/a11y-store';
+import { OPEN_CHAT_EVENT } from '@utils/a11y-actions';
+import { speak } from '@utils/speech';
 import KatAvatar, { KAT_COLORS } from './kat-avatar';
 
 const ENDPOINT =
@@ -781,30 +784,64 @@ const ChatBot = () => {
   // Announced once, when a reply (or an error) arrives, as plain text; the
   // counter remounts the node so an identical text is still re-announced.
   const [announcement, setAnnouncement] = useState({ id: 0, text: '' });
-  const announce = text =>
-    setAnnouncement(prev => ({
-      id: prev.id + 1,
-      text: text
-        .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
-        // Only markdown syntax: heading and quote markers at line start,
-        // emphasis/code delimiters around words. "C#" or snake_case stay.
-        .replace(/^\s{0,3}#{1,6}\s+/gm, '')
-        .replace(/^\s{0,3}>\s?/gm, '')
-        .replace(/(\*\*|__|\*|`)(\S(?:.*?\S)?)\1/g, '$2')
-        .replace(/(^|\W)_(\S(?:.*?\S)?)_(?=\W|$)/g, '$1$2')
-        .replace(/^\s*[-+*]\s+/gm, ''),
-    }));
+  const announce = text => {
+    const plain = text
+      .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+      // Only markdown syntax: heading and quote markers at line start,
+      // emphasis/code delimiters around words. "C#" or snake_case stay.
+      .replace(/^\s{0,3}#{1,6}\s+/gm, '')
+      .replace(/^\s{0,3}>\s?/gm, '')
+      .replace(/(\*\*|__|\*|`)(\S(?:.*?\S)?)\1/g, '$2')
+      .replace(/(^|\W)_(\S(?:.*?\S)?)_(?=\W|$)/g, '$1$2')
+      .replace(/^\s*[-+*]\s+/gm, '');
+    setAnnouncement(prev => ({ id: prev.id + 1, text: plain }));
+    // Audio description on: Kat's answer is also read aloud, in the page's language.
+    const { speechOn, speechRate } = getA11y();
+    if (speechOn) {
+      speak(plain, { locale, rate: speechRate, interrupt: true });
+    }
+  };
   const [streamedText, setStreamedText] = useState('');
   const bottomRef = useRef(null);
   const inputRef = useRef(null);
   const newMsgRef = useRef(null);
   const streamTimer = useRef(null);
 
+  // Keyboard: closing hands focus back to Kat's button (the close buttons
+  // disappear with the panel), and the C shortcut / skip link open the chat or
+  // focus its field.
+  const launcherRef = useRef(null);
+  const returnFocus = useRef(false);
+  const closeChat = () => {
+    returnFocus.current = true;
+    setOpen(false);
+  };
   useEffect(() => {
     if (open) {
       setTimeout(() => inputRef.current?.focus(), 100);
+    } else if (returnFocus.current) {
+      returnFocus.current = false;
+      launcherRef.current?.focus();
     }
   }, [open]);
+  useEffect(() => {
+    const onOpen = () => {
+      if (inputRef.current) {
+        inputRef.current.focus();
+      } else {
+        setOpen(true);
+      }
+    };
+    window.addEventListener(OPEN_CHAT_EVENT, onOpen);
+    return () => window.removeEventListener(OPEN_CHAT_EVENT, onOpen);
+  }, []);
+  const onWrapperKeyDown = e => {
+    if (e.key === 'Escape' && open) {
+      e.preventDefault();
+      closeChat();
+    }
+  };
+  const a11y = id => intl.formatMessage({ id });
 
   // Scroll behavior: while the user is sending / awaiting a reply, keep the
   // bottom (their message + typing dots) in view. When an assistant reply
@@ -915,7 +952,7 @@ const ChatBot = () => {
   };
 
   return (
-    <Wrapper>
+    <Wrapper onKeyDown={onWrapperKeyDown}>
       {open && (
         <PanelShell>
           <KatAvatar
@@ -926,14 +963,18 @@ const ChatBot = () => {
             loveSignal={loveSignal}
             activity={activity}
           />
-          <Panel onScrollCapture={touchSoft} onPointerDownCapture={touchSoft}>
+          <Panel
+            role="dialog"
+            aria-label={label.title}
+            onScrollCapture={touchSoft}
+            onPointerDownCapture={touchSoft}>
             <PanelHeader>
               <div className="info">
                 <div className="name">Kat</div>
                 <div className="role">{header.role}</div>
                 <div className="status">● {header.online}</div>
               </div>
-              <button className="close-btn" onClick={() => setOpen(false)} aria-label="Close chat">
+              <button className="close-btn" onClick={closeChat} aria-label={a11y('a11y_chat_close')}>
                 <CloseIcon />
               </button>
             </PanelHeader>
@@ -997,10 +1038,13 @@ const ChatBot = () => {
                 onKeyDown={handleKeyDown}
                 placeholder={placeholder}
                 maxLength={MAX_INPUT_CHARS}
-                disabled={loading}
-                aria-label="Chat message"
+                // readOnly, not disabled: a disabled field drops keyboard focus
+                // to the page while Kat answers, and Esc could not close the chat.
+                readOnly={loading}
+                aria-busy={loading}
+                aria-label={a11y('a11y_chat_input')}
               />
-              <SendBtn type="submit" disabled={!input.trim() || loading} aria-label="Send message">
+              <SendBtn type="submit" disabled={!input.trim() || loading} aria-label={a11y('a11y_chat_send')}>
                 <SendIcon />
               </SendBtn>
             </InputRow>
@@ -1010,17 +1054,22 @@ const ChatBot = () => {
 
       <ToggleBtnWrapper>
         {!open && (
-          <BtnLabel onClick={() => setOpen(true)}>
+          // Pointer shortcut only: Kat's button next to it is the keyboard stop.
+          <BtnLabel onClick={() => setOpen(true)} aria-hidden="true">
             <span className="label-title">{label.title}</span>
             <span className="label-subtitle">{label.subtitle}</span>
           </BtnLabel>
         )}
         {open ? (
-          <CloseToggle onClick={() => setOpen(false)} aria-label="Close chat">
+          <CloseToggle onClick={closeChat} aria-label={a11y('a11y_chat_close')}>
             <CloseIcon />
           </CloseToggle>
         ) : (
-          <Launcher onClick={openWithGrin} aria-label="Open chat">
+          <Launcher
+            ref={launcherRef}
+            onClick={openWithGrin}
+            aria-label={a11y('a11y_chat_open')}
+            title={`${label.title} (C)`}>
             <KatAvatar context="launcher" />
           </Launcher>
         )}

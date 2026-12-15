@@ -372,6 +372,25 @@ const GlobalStyle = createGlobalStyle`
     font-size: var(--fz-md);
   }
 
+  /* Visually hidden, still read by screen readers (live regions, extra labels). */
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  /* Targets focused by a skip link: the whole <main> needs no outline, and a
+     section heading reached by a shortcut keeps the normal focus ring. */
+  main[tabindex='-1']:focus {
+    outline: none;
+  }
+
   .skip-to-content {
     ${({ theme }) => theme.mixins.button};
     position: absolute;
@@ -384,10 +403,13 @@ const GlobalStyle = createGlobalStyle`
 
     &:hover,
     &:focus {
-      background-color: var(--accent);
+      /* Inverted text colors: AAA (> 7:1) in both themes. */
+      background-color: var(--lightest-slate);
       color: var(--navy);
-      top: 0;
-      left: 0;
+      outline: 3px solid var(--accent);
+      outline-offset: 2px;
+      top: 8px;
+      left: 8px;
       width: auto;
       height: auto;
       overflow: auto;

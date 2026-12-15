@@ -7,7 +7,8 @@ import styled from 'styled-components';
 import { navLinks } from '@config';
 import { KEY_CODES, getResumePath } from '@utils';
 import { useOnClickOutside } from '@hooks';
-import { ThemeToggle } from '@components';
+import { ThemeToggle, A11yButton } from '@components';
+import { getA11y } from '@utils/a11y-store';
 
 const StyledMenu = styled.div`
   display: none;
@@ -207,7 +208,10 @@ const Menu = () => {
   let lastFocusableEl;
 
   const setFocusables = () => {
-    menuFocusables = [buttonRef.current, ...Array.from(navRef.current.querySelectorAll('a'))];
+    menuFocusables = [
+      buttonRef.current,
+      ...Array.from(navRef.current.querySelectorAll('a, button')),
+    ];
     firstFocusableEl = menuFocusables[0];
     lastFocusableEl = menuFocusables[menuFocusables.length - 1];
   };
@@ -227,6 +231,10 @@ const Menu = () => {
   };
 
   const onKeyDown = e => {
+    // The accessibility panel, opened from inside the menu, owns the keys.
+    if (getA11y().panelOpen) {
+      return;
+    }
     switch (e.key) {
       case KEY_CODES.ESCAPE:
       case KEY_CODES.ESCAPE_IE11: {
@@ -272,7 +280,8 @@ const Menu = () => {
   }, []);
 
   const wrapperRef = useRef();
-  useOnClickOutside(wrapperRef, () => setMenuOpen(false));
+  // Clicks in the accessibility panel (a portal outside the menu) don't close it.
+  useOnClickOutside(wrapperRef, () => !getA11y().panelOpen && setMenuOpen(false));
 
   const resumeUrl = withPrefix(getResumePath(intl.locale));
 
@@ -312,6 +321,7 @@ const Menu = () => {
             </a>
 
             <div className="sidebar-theme-toggle">
+              <A11yButton style={{ marginRight: '12px' }} />
               <ThemeToggle />
             </div>
           </nav>
