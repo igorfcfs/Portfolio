@@ -28,6 +28,7 @@ import {
   Object3D,
   Color,
   AdditiveBlending,
+  LinearSRGBColorSpace,
   NormalBlending,
 } from 'three';
 
@@ -78,9 +79,9 @@ const THEMES = {
     stops: ['#0ea5e9', '#2563eb', '#7c3aed'],
     unlit: '#9aa4b5',
     spark: '#1e3a8a',
-    unlitAlpha: 0.45,
+    unlitAlpha: 0.5,
     haloGain: 0.22,
-    bodyAlpha: 0.22,
+    bodyAlpha: 0.34,
     blending: NormalBlending,
     depthWrite: true,
   },
@@ -197,7 +198,7 @@ const SPHERE_FRAG = /* glsl */ `
 
     vec3 col = vColor * (0.18 + 1.55 * fresnel + vGlow * 0.6) + uSpark * (spark * 1.1 + spec * 0.55);
     // Light theme: pastel glass with a saturated rim instead of emitted light.
-    vec3 glass = mix(vec3(1.0), vColor, 0.3 + 0.7 * fresnel) + vec3(spec * 0.6) - uSpark * spark * 0.25;
+    vec3 glass = mix(vec3(1.0), vColor, 0.55 + 0.45 * fresnel) + vec3(spec * 0.6) - uSpark * spark * 0.25;
     col = mix(col, glass, uLight);
     float a = (uBodyAlpha + 0.88 * fresnel + spark * 0.9 + spec * 0.4 + vGlow * 0.25) * vAlpha;
     gl_FragColor = vec4(col, clamp(a, 0.0, 1.0));
@@ -377,11 +378,13 @@ export default function createDnaScene(
 
   const applyTheme = name => {
     const t = THEMES[name] || THEMES.dark;
-    uniforms.uC0.value.set(t.stops[0]);
-    uniforms.uC1.value.set(t.stops[1]);
-    uniforms.uC2.value.set(t.stops[2]);
-    uniforms.uUnlit.value.set(t.unlit);
-    uniforms.uSpark.value.set(t.spark);
+    // The shaders write gl_FragColor straight to the sRGB canvas, so the hex
+    // values are passed through as-is (no sRGB → linear conversion).
+    uniforms.uC0.value.setStyle(t.stops[0], LinearSRGBColorSpace);
+    uniforms.uC1.value.setStyle(t.stops[1], LinearSRGBColorSpace);
+    uniforms.uC2.value.setStyle(t.stops[2], LinearSRGBColorSpace);
+    uniforms.uUnlit.value.setStyle(t.unlit, LinearSRGBColorSpace);
+    uniforms.uSpark.value.setStyle(t.spark, LinearSRGBColorSpace);
     uniforms.uUnlitAlpha.value = t.unlitAlpha;
     uniforms.uHaloGain.value = t.haloGain;
     uniforms.uBodyAlpha.value = t.bodyAlpha;
@@ -593,6 +596,10 @@ export default function createDnaScene(
 
     const dist = view.height / 2 / Math.tan((camera.fov * Math.PI) / 360);
     camera.position.set(0, -(view.top + view.height / 2), dist);
+    // Keep the clip planes around the helix whatever the viewport height.
+    camera.near = Math.max(1, dist - 1000);
+    camera.far = dist + 1000;
+    camera.updateProjectionMatrix();
     camera.lookAt(0, camera.position.y, 0);
     uniforms.uCamDist.value = dist;
     renderer.render(scene, camera);

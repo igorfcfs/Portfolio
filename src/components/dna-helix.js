@@ -124,23 +124,27 @@ const DnaHelix = () => {
     let scrollRaf = 0;
     let resizeTimer = 0;
 
-    // Browsers without overflow-x: clip keep body as a scroll container, which
-    // breaks position: sticky. There the canvas is moved with a transform.
-    const stickyWorks = window.CSS && CSS.supports && CSS.supports('overflow-x', 'clip');
+    let createDnaScene = null;
+    let compact = window.matchMedia('(max-width: 768px)').matches;
+    let lost = false;
+    // Offset added with a transform whenever position: sticky is not in effect
+    // (browsers without overflow-x: clip, or body set to overflow: hidden while
+    // the mobile menu is open). When sticky works it stays 0.
+    let shift = 0;
 
     const readState = () => {
       const col = column.getBoundingClientRect();
       const vh = window.innerHeight;
       const fill = Math.min(col.height, Math.max(0, vh * FILL_ANCHOR - col.top));
       const canvasHeight = canvas.clientHeight || vh;
-      let top;
-      if (stickyWorks) {
-        top = canvas.getBoundingClientRect().top - col.top;
-      } else {
-        top = Math.min(Math.max(0, col.height - canvasHeight), Math.max(0, -col.top));
-        canvas.style.transform = `translate3d(0, ${top}px, 0)`;
+      const expected = Math.min(Math.max(0, col.height - canvasHeight), Math.max(0, -col.top));
+      const natural = canvas.getBoundingClientRect().top - col.top - shift;
+      const nextShift = Math.abs(expected - natural) < 0.5 ? 0 : expected - natural;
+      if (Math.abs(nextShift - shift) >= 0.5) {
+        shift = nextShift;
+        canvas.style.transform = shift ? `translate3d(0, ${shift}px, 0)` : '';
       }
-      return { fill, height: col.height, view: { top, height: canvasHeight } };
+      return { fill, height: col.height, view: { top: expected, height: canvasHeight } };
     };
 
     const updateFallback = () => {
@@ -164,9 +168,31 @@ const DnaHelix = () => {
       });
     };
 
+    const createScene = () => {
+      scene = createDnaScene(canvas, {
+        lite: isLiteDevice(),
+        compact,
+        theme: currentTheme(),
+        reducedMotion: motionQuery.matches,
+      });
+      scene.setStateSource(readState);
+    };
+
     const resize = () => {
       if (!scene) {
+        updateFallback();
         return;
+      }
+      // Crossing the mobile breakpoint changes the column width: rebuild the
+      // scene with the matching helix size.
+      const nextCompact = window.matchMedia('(max-width: 768px)').matches;
+      if (nextCompact !== compact) {
+        compact = nextCompact;
+        scene.dispose();
+        createScene();
+        if (visible && !document.hidden) {
+          scene.start();
+        }
       }
       const { height } = readState();
       scene.resize(canvas.clientWidth || 1, canvas.clientHeight || 1, height);
@@ -175,17 +201,11 @@ const DnaHelix = () => {
     const load = async () => {
       loading = true;
       try {
-        const { default: createDnaScene } = await import('./dna-helix-scene');
-        if (disposed) {
+        ({ default: createDnaScene } = await import('./dna-helix-scene'));
+        if (disposed || lost) {
           return;
         }
-        scene = createDnaScene(canvas, {
-          lite: isLiteDevice(),
-          compact: window.matchMedia('(max-width: 768px)').matches,
-          theme: currentTheme(),
-          reducedMotion: motionQuery.matches,
-        });
-        scene.setStateSource(readState);
+        createScene();
         resize();
         if (visible) {
           scene.start();
@@ -216,12 +236,15 @@ const DnaHelix = () => {
     );
     io.observe(column);
 
-    const ro = new ResizeObserver(() => {
+    // The column and the viewport can change size independently (the canvas is
+    // 100vh tall), so both trigger a resize.
+    const scheduleResize = () => {
       clearTimeout(resizeTimer);
       resizeTimer = setTimeout(resize, 120);
-      updateFallback();
-    });
+    };
+    const ro = new ResizeObserver(scheduleResize);
     ro.observe(column);
+    window.addEventListener('resize', scheduleResize);
 
     const themeObserver = new MutationObserver(() => scene && scene.setTheme(currentTheme()));
     themeObserver.observe(document.documentElement, {
@@ -253,12 +276,15 @@ const DnaHelix = () => {
     };
     document.addEventListener('visibilitychange', onVisibility);
 
-    const onContextLost = event => {
-      event.preventDefault();
+    // If the GPU drops the context, fall back to the CSS line for good.
+    const onContextLost = () => {
+      lost = true;
       if (scene) {
-        scene.stop();
+        scene.dispose();
+        scene = null;
       }
       setReady(false);
+      updateFallback();
     };
     canvas.addEventListener('webglcontextlost', onContextLost);
 
@@ -274,6 +300,7 @@ const DnaHelix = () => {
       document.removeEventListener('visibilitychange', onVisibility);
       canvas.removeEventListener('webglcontextlost', onContextLost);
       window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', scheduleResize);
       cancelAnimationFrame(scrollRaf);
       clearTimeout(resizeTimer);
       if (scene) {
