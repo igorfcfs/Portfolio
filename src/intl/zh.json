@@ -9,6 +9,8 @@
   "hero_greeting": "你好,我是",
   "hero_name": "Igor Fernando Casita。",
   "hero_subtitle": "全栈开发工程师 & AI 工程师。",
+  "seo_description": "Igor Fernando Casita 是全栈开发工程师 & AI 工程师，构建 AI 驱动的 Web 与移动应用。",
+  "seo_image_alt": "Igor Fernando Casita，全栈开发工程师 & AI 工程师",
   "hero_description": "我是一名全栈开发工程师 & AI 工程师,使用 {react}、{java}、{node} 和 {python} 构建 AI 驱动的网页与移动应用,并基于 {postgres}、{docker} 以及使用 {swagger} 编写完善文档的 API 设计可用于生产环境的 REST API。我也从事 AI 智能体开发、LLM 集成,以及基于 Claude(Code、Science 与 Design)的智能体工作流。{br}{br}目前在 Engineering Brasil(ENGDB)担任全栈开发实习生,并在 {usp} 攻读信息系统学士学位,计划继续深造生物信息学方向。",
 
   "about_heading": "关于我",

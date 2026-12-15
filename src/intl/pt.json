@@ -9,6 +9,8 @@
   "hero_greeting": "Olá, meu nome é",
   "hero_name": "Igor Fernando Casita.",
   "hero_subtitle": "Desenvolvedor Full-Stack & Engenheiro de IA.",
+  "seo_description": "Igor Fernando Casita é Desenvolvedor Full Stack & Engenheiro de IA, criando aplicações web, mobile e com IA.",
+  "seo_image_alt": "Igor Fernando Casita, Desenvolvedor Full Stack & Engenheiro de IA",
   "hero_description": "Sou um Desenvolvedor Full Stack & Engenheiro de IA, construindo aplicações web, mobile e potencializadas por IA usando {react}, {java}, {node} e {python}, projetando APIs REST prontas para produção com {postgres}, {docker} e APIs bem documentadas usando {swagger}. Também trabalho com agentes de IA, integrações com LLMs e fluxos de trabalho agênticos com Claude (Code, Science & Design).{br}{br}Atualmente Estagiário em Desenvolvimento Full Stack na Engineering Brasil (ENGDB), e cursando o Bacharelado em Sistemas de Informação na {usp}, com progressão acadêmica planejada para Bioinformática.",
 
   "about_heading": "Sobre Mim",

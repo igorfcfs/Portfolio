@@ -16,8 +16,6 @@ module.exports = {
     title: 'Igor Fernando Casita',
     description: 'Igor Fernando Casita is a Full Stack Developer & AI Engineer building AI-powered, web, and mobile applications.',
     siteUrl: 'https://igorcasita.com',
-    image: '/og.png',
-    twitterUsername: '@igorfcfs',
   },
   
   plugins: [
