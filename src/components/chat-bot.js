@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import styled, { keyframes, css } from 'styled-components';
 import { useIntl } from 'gatsby-plugin-intl';
-import KatMascot, { KAT_COLORS } from './kat-mascot';
+import KatAvatar, { KAT_COLORS } from './kat-avatar';
 
 const ENDPOINT =
   typeof window !== 'undefined' && window.location.hostname === 'localhost'
@@ -131,17 +131,6 @@ const pulse = keyframes`
   40%           { transform: scale(1); opacity: 1; }
 `;
 
-const ring = keyframes`
-  0%   { transform: scale(1);   opacity: 0.6; }
-  100% { transform: scale(2.2); opacity: 0; }
-`;
-
-const shimmer = keyframes`
-  0%   { background-position: 0% 50%; }
-  50%  { background-position: 100% 50%; }
-  100% { background-position: 0% 50%; }
-`;
-
 const float = keyframes`
   0%, 100% { transform: translateY(0); }
   50%       { transform: translateY(-4px); }
@@ -249,51 +238,60 @@ const BtnLabel = styled.div`
   }
 `;
 
-const PingRing = styled.span`
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  background: var(--kat-gradient);
-  opacity: 0;
-  animation: ${ring} 2s ease-out infinite;
-  pointer-events: none;
+// Chat closed: Kat herself is the button, sitting in the corner.
+const Launcher = styled.button`
+  position: relative;
+  display: block;
+  width: 96px;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+  flex-shrink: 0;
+  filter: drop-shadow(0 10px 18px rgba(255, 95, 162, 0.35));
+  -webkit-tap-highlight-color: transparent;
 
-  @media (prefers-reduced-motion: reduce) {
-    display: none;
+  /* soft pink "spotlight" she sits on */
+  &:before {
+    content: '';
+    position: absolute;
+    left: 12%;
+    right: 12%;
+    bottom: 0;
+    height: 14%;
+    border-radius: 50%;
+    background: radial-gradient(ellipse at center, rgba(255, 95, 162, 0.45) 0%, rgba(197, 139, 255, 0) 70%);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--kat-pink);
+    outline-offset: 4px;
+    border-radius: 16px;
+  }
+
+  @media (max-width: 480px) {
+    width: 78px;
   }
 `;
 
-const PingRing2 = styled(PingRing)`
-  animation-delay: 0.7s;
-`;
-
-const ToggleBtn = styled.button`
-  position: relative;
+// Chat open: a small round button closes it.
+const CloseToggle = styled.button`
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 66px;
-  height: 66px;
+  width: 48px;
+  height: 48px;
   padding: 0;
   border-radius: 50%;
   border: none;
-  background: linear-gradient(135deg, #f0569a 0%, #e0377f 50%, #b83fd0 100%);
-  background-size: 200% 200%;
+  background: var(--kat-solid);
   color: #fff;
   cursor: pointer;
-  box-shadow:
-    0 0 0 3px rgba(255, 95, 162, 0.22),
-    0 8px 28px rgba(255, 95, 162, 0.38);
+  box-shadow: 0 8px 24px rgba(255, 95, 162, 0.35);
   transition: var(--transition);
-  flex-shrink: 0;
-  animation: ${shimmer} 4s ease infinite, ${float} 3s ease-in-out infinite;
 
   &:hover {
-    transform: scale(1.12);
-    box-shadow:
-      0 0 0 4px rgba(255, 95, 162, 0.32),
-      0 12px 36px rgba(255, 95, 162, 0.5);
-    animation: ${shimmer} 1.5s ease infinite;
+    transform: scale(1.08);
   }
 
   &:focus-visible {
@@ -301,28 +299,25 @@ const ToggleBtn = styled.button`
     outline-offset: 4px;
   }
 
-  .kat-face {
-    width: 54px;
-    height: 54px;
-    margin-top: 4px;
-    position: relative;
-    z-index: 1;
+  svg {
+    width: 22px;
+    height: 22px;
   }
+`;
 
-  @media (prefers-reduced-motion: reduce) {
-    animation: none;
-    &:hover {
-      animation: none;
-    }
-  }
+// Holds the panel and the Kat who sits on its top edge, outside the
+// panel's overflow clipping.
+const PanelShell = styled.div`
+  position: relative;
+  padding-top: 64px;
 
-  & > svg:not(.kat-face) {
-    width: 26px;
-    height: 26px;
-    filter: drop-shadow(0 0 6px rgba(0,0,0,0.3));
-    transition: transform 0.3s var(--easing);
-    position: relative;
-    z-index: 1;
+  .perched {
+    position: absolute;
+    top: 0;
+    left: 14px;
+    width: 80px;
+    z-index: 2;
+    cursor: pointer;
   }
 `;
 
@@ -332,7 +327,7 @@ const Panel = styled.div`
      the gap (12px), the wrapper's bottom offset (32px) and a top
      safety margin (~24px) so the panel can't overflow the top edge. */
   height: 560px;
-  max-height: calc(100vh - 130px);
+  max-height: calc(100vh - 194px);
   display: flex;
   flex-direction: column;
   background: var(--light-navy);
@@ -345,7 +340,7 @@ const Panel = styled.div`
   @media (max-width: 480px) {
     width: calc(100vw - 32px);
     height: auto;
-    max-height: calc(100vh - 96px);
+    max-height: calc(100vh - 160px);
   }
 `;
 
@@ -353,30 +348,12 @@ const PanelHeader = styled.div`
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 16px 20px;
+  /* room on the left for the Kat sitting on the panel's top edge */
+  padding: 16px 20px 16px 106px;
+  min-height: 72px;
   background: var(--navy);
   border-bottom: 1px solid var(--lightest-navy);
   flex-shrink: 0;
-
-  .avatar {
-    position: relative;
-    width: 52px;
-    height: 52px;
-    border-radius: 50%;
-    background: radial-gradient(circle at 50% 35%, #ffe3f0 0%, var(--kat-pink-soft) 60%, var(--kat-lilac) 130%);
-    box-shadow: 0 0 0 2px var(--kat-pink), 0 4px 14px rgba(255, 95, 162, 0.35);
-    overflow: hidden;
-    flex-shrink: 0;
-    cursor: pointer;
-
-    svg {
-      position: absolute;
-      left: 3px;
-      top: 7px;
-      width: 46px;
-      height: 46px;
-    }
-  }
 
   .info {
     flex: 1;
@@ -761,9 +738,24 @@ const ChatBot = () => {
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [streamingIdx, setStreamingIdx] = useState(-1);
-  // Bumped on every exchange so Kat "melts with love" (see kat-mascot.js).
+  // Bumped on every exchange so Kat shows heart eyes (see kat-avatar.js).
   const [loveSignal, setLoveSignal] = useState(0);
   const love = () => setLoveSignal(n => n + 1);
+  // Any interaction with the chat; Kat gets bored after a while without one.
+  const [activity, setActivity] = useState(0);
+  const touch = () => setActivity(n => n + 1);
+  // Opening from Kat lets her grin for a moment first.
+  const openTimer = useRef(null);
+  const openWithGrin = () => {
+    if (openTimer.current) {
+      return;
+    }
+    openTimer.current = setTimeout(() => {
+      openTimer.current = null;
+      setOpen(true);
+    }, 380);
+  };
+  useEffect(() => () => clearTimeout(openTimer.current), []);
   // Finished replies only, for screen readers: announcing the word-by-word
   // reveal would read out fragments of the same sentence over and over.
   // Announced once, when a reply (or an error) arrives, as plain text; the
@@ -859,6 +851,7 @@ const ChatBot = () => {
 
   const send = async text => {
     if (!text.trim() || loading) return;
+    touch();
 
     const userMsg = { role: 'user', content: text.trim() };
     const updated = [...messages, userMsg];
@@ -904,85 +897,95 @@ const ChatBot = () => {
   return (
     <Wrapper>
       {open && (
-        <Panel>
-          <PanelHeader>
-            <div className="avatar">
-              <KatMascot variant="wave" loveSignal={loveSignal} title={header.avatar} />
-            </div>
-            <div className="info">
-              <div className="name">Kat</div>
-              <div className="role">{header.role}</div>
-              <div className="status">● {header.online}</div>
-            </div>
-            <button className="close-btn" onClick={() => setOpen(false)} aria-label="Close chat">
-              <CloseIcon />
-            </button>
-          </PanelHeader>
+        <PanelShell>
+          <KatAvatar
+            className="perched"
+            context="header"
+            title={header.avatar}
+            dancing={loading || streamingIdx !== -1}
+            loveSignal={loveSignal}
+            activity={activity}
+          />
+          <Panel>
+            <PanelHeader>
+              <div className="info">
+                <div className="name">Kat</div>
+                <div className="role">{header.role}</div>
+                <div className="status">● {header.online}</div>
+              </div>
+              <button className="close-btn" onClick={() => setOpen(false)} aria-label="Close chat">
+                <CloseIcon />
+              </button>
+            </PanelHeader>
 
-          <div
-            aria-live="polite"
-            style={{
-              position: 'absolute',
-              width: 1,
-              height: 1,
-              overflow: 'hidden',
-              clip: 'rect(0 0 0 0)',
-              whiteSpace: 'nowrap',
-            }}>
-            <span key={announcement.id}>{announcement.text}</span>
-          </div>
-          <MessageList>
-            {messages.map((m, i) => {
-              const isLast = i === messages.length - 1;
-              const content = i === streamingIdx ? streamedText : m.content;
-              return (
-                <Bubble
-                  key={i}
-                  $role={m.role}
-                  ref={isLast && m.role === 'assistant' ? newMsgRef : null}>
-                  {m.role === 'assistant' ? <MarkdownContent text={content} /> : m.content}
-                </Bubble>
-              );
-            })}
-            {loading && (
-              <TypingIndicator>
-                <span /><span /><span />
-              </TypingIndicator>
+            <div
+              aria-live="polite"
+              style={{
+                position: 'absolute',
+                width: 1,
+                height: 1,
+                overflow: 'hidden',
+                clip: 'rect(0 0 0 0)',
+                whiteSpace: 'nowrap',
+              }}>
+              <span key={announcement.id}>{announcement.text}</span>
+            </div>
+            <MessageList>
+              {messages.map((m, i) => {
+                const isLast = i === messages.length - 1;
+                const content = i === streamingIdx ? streamedText : m.content;
+                return (
+                  <Bubble
+                    key={i}
+                    $role={m.role}
+                    ref={isLast && m.role === 'assistant' ? newMsgRef : null}>
+                    {m.role === 'assistant' ? <MarkdownContent text={content} /> : m.content}
+                  </Bubble>
+                );
+              })}
+              {loading && (
+                <TypingIndicator>
+                  <span /><span /><span />
+                </TypingIndicator>
+              )}
+              <div ref={bottomRef} />
+            </MessageList>
+
+            {!loading && streamingIdx === -1 && (
+              <SuggestionsRow role="group" aria-label={label.topics}>
+                {suggestions.map(s => (
+                  <SuggestionChip
+                    key={s.label}
+                    type="button"
+                    title={s.question}
+                    onClick={() => send(s.question)}>
+                    {s.label}
+                  </SuggestionChip>
+                ))}
+              </SuggestionsRow>
             )}
-            <div ref={bottomRef} />
-          </MessageList>
 
-          {!loading && streamingIdx === -1 && (
-            <SuggestionsRow role="group" aria-label={label.topics}>
-              {suggestions.map(s => (
-                <SuggestionChip
-                  key={s.label}
-                  type="button"
-                  title={s.question}
-                  onClick={() => send(s.question)}>
-                  {s.label}
-                </SuggestionChip>
-              ))}
-            </SuggestionsRow>
-          )}
-
-          <InputRow onSubmit={handleSubmit}>
-            <Input
-              ref={inputRef}
-              rows={1}
-              value={input}
-              onChange={e => setInput(e.target.value)}
-              onKeyDown={handleKeyDown}
-              placeholder={placeholder}
-              maxLength={MAX_INPUT_CHARS}
-              disabled={loading}
-              aria-label="Chat message"
-            />
-            <SendBtn type="submit" disabled={!input.trim() || loading} aria-label="Send message">
-              <SendIcon />
-            </SendBtn>
-          </InputRow>
-        </Panel>
+            <InputRow onSubmit={handleSubmit}>
+              <Input
+                ref={inputRef}
+                rows={1}
+                value={input}
+                onChange={e => {
+                  setInput(e.target.value);
+                  touch();
+                }}
+                onKeyDown={handleKeyDown}
+                placeholder={placeholder}
+                maxLength={MAX_INPUT_CHARS}
+                disabled={loading}
+                aria-label="Chat message"
+              />
+              <SendBtn type="submit" disabled={!input.trim() || loading} aria-label="Send message">
+                <SendIcon />
+              </SendBtn>
+            </InputRow>
+          </Panel>
+        </PanelShell>
       )}
 
       <ToggleBtnWrapper>
@@ -992,10 +995,15 @@ const ChatBot = () => {
             <span className="label-subtitle">{label.subtitle}</span>
           </BtnLabel>
         )}
-        <ToggleBtn onClick={() => setOpen(o => !o)} aria-label={open ? 'Close chat' : 'Open chat'}>
-          {!open && <><PingRing /><PingRing2 /></>}
-          {open ? <CloseIcon /> : <KatMascot className="kat-face" loveSignal={loveSignal} />}
-        </ToggleBtn>
+        {open ? (
+          <CloseToggle onClick={() => setOpen(false)} aria-label="Close chat">
+            <CloseIcon />
+          </CloseToggle>
+        ) : (
+          <Launcher onClick={openWithGrin} aria-label="Open chat">
+            <KatAvatar context="launcher" />
+          </Launcher>
+        )}
       </ToggleBtnWrapper>
     </Wrapper>
   );
