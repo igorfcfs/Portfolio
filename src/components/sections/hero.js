@@ -187,7 +187,7 @@ const Hero = () => {
   const items = [one, two, three, four];
 
   return (
-    <StyledHeroSection>
+    <StyledHeroSection id="hero">
       {prefersReducedMotion ? (
         <>
           {items.map((item, i) => (

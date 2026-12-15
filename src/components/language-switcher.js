@@ -192,7 +192,7 @@ const LanguageSwitcher = ({ variant }) => {
         isOpen={isOpen}
         aria-haspopup="true"
         aria-expanded={isOpen}
-        aria-label={`Current language: ${current.name}. Change language`}
+        aria-label={intl.formatMessage({ id: 'a11y_language_switch' }, { name: current.name })}
         onClick={() => setIsOpen(prev => !prev)}>
         <img src={flagSrc(current.flagCode)} alt="" />
         <span>{current.label}</span>
@@ -211,6 +211,7 @@ const LanguageSwitcher = ({ variant }) => {
             key={code}
             type="button"
             role="menuitem"
+            lang={code}
             tabIndex={isOpen ? '0' : '-1'}
             onClick={() => selectLanguage(code)}>
             <img src={flagSrc(flagCode)} alt="" />

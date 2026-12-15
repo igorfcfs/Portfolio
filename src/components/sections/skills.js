@@ -103,6 +103,10 @@ const SkillsContainer = styled.div`
     black 90%,
     transparent
   );
+
+  @media (prefers-reduced-motion: reduce) {
+    mask-image: none;
+  }
 `;
 
 const ScrollTrack = styled.div`
@@ -113,6 +117,20 @@ const ScrollTrack = styled.div`
   
   /* O segredo: NÃO pausar no hover, apenas desacelerar um pouco se quiser (opcional) */
   /* &:hover { animation-play-state: paused; } <--- REMOVIDO */
+
+  /* Reduced motion: no endless marquee (WCAG 2.2.2). The cards wrap in a
+     static grid and the copy made for the loop is dropped. */
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+    flex-wrap: wrap;
+    justify-content: center;
+    width: auto;
+    padding: 0 16px;
+
+    & > [aria-hidden='true'] {
+      display: none;
+    }
+  }
 `;
 
 const SkillCard = styled.div`

@@ -416,15 +416,33 @@ const Jobs = () => {
   // Focus on tabs when using up & down arrow keys
   const onKeyDown = e => {
     switch (e.key) {
+      // Up/Down on the vertical list (desktop), Left/Right on the horizontal one (phones).
+      case KEY_CODES.ARROW_LEFT:
       case KEY_CODES.ARROW_UP: {
         e.preventDefault();
         setTabFocus(tabFocus - 1);
         break;
       }
 
+      case KEY_CODES.ARROW_RIGHT:
       case KEY_CODES.ARROW_DOWN: {
         e.preventDefault();
         setTabFocus(tabFocus + 1);
+        break;
+      }
+
+      // Focused directly: tabFocus may already hold this index after a click.
+      case 'Home': {
+        e.preventDefault();
+        setTabFocus(0);
+        tabs.current[0]?.focus();
+        break;
+      }
+
+      case 'End': {
+        e.preventDefault();
+        setTabFocus(tabs.current.length - 1);
+        tabs.current[tabs.current.length - 1]?.focus();
         break;
       }
 

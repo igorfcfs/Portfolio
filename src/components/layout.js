@@ -6,12 +6,18 @@ import { GlobalStyle, theme } from '@styles';
 import InteractiveBackground from './sections/interactive-background';
 import ChatBot from './chat-bot';
 import ScrollProgress from './scroll-progress';
+import SkipLinks from './skip-links';
+import A11yLayer from './a11y-layer';
 
 const StyledContent = styled.div`
   display: flex;
   flex-direction: column;
   min-height: 100vh;
 `;
+
+// The chat (and its keyboard shortcut and skip link) only exists where the
+// /api/chat function does (Vercel + dev).
+const chatEnabled = process.env.GATSBY_ENABLE_AI === 'true';
 
 const Layout = ({ children, location }) => {
   const path = location.pathname;
@@ -62,9 +68,10 @@ const Layout = ({ children, location }) => {
         <ThemeProvider theme={theme}>
           <GlobalStyle />
 
-          <a className="skip-to-content" href="#content">
-            Skip to Content
-          </a>
+          <SkipLinks isHome={isHome} chatEnabled={chatEnabled} />
+
+          {/* Outside the loader switch: a language change is announced at once. */}
+          <A11yLayer chatEnabled={chatEnabled} />
 
           {isLoading && isHome ? (
             <Loader finishLoading={() => setIsLoading(false)} />
@@ -80,8 +87,7 @@ const Layout = ({ children, location }) => {
                 <Footer />
               </div>
 
-              {/* Only rendered where the /api/chat function exists (Vercel + dev). */}
-              {process.env.GATSBY_ENABLE_AI === 'true' && <ChatBot />}
+              {chatEnabled && <ChatBot />}
             </StyledContent>
           )}
         </ThemeProvider>

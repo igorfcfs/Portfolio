@@ -7,7 +7,7 @@ import styled, { css } from 'styled-components';
 import { navLinks } from '@config';
 import { loaderDelay, getResumePath } from '@utils';
 import { useScrollDirection, usePrefersReducedMotion } from '@hooks';
-import { Menu, ThemeToggle, LanguageSwitcher } from '@components';
+import { Menu, ThemeToggle, LanguageSwitcher, A11yButton } from '@components';
 import { IconLogo, IconHex } from '@components/icons';
 
 const StyledHeader = styled.header`
@@ -245,7 +245,8 @@ const Nav = ({ isHome }) => {
               </ol>
               <div>{ResumeLink}</div>
               <LanguageSwitcher variant="desktop" />
-              <ThemeToggle style={{ marginLeft: '15px' }} />
+              <A11yButton style={{ marginLeft: '15px' }} />
+              <ThemeToggle style={{ marginLeft: '10px' }} />
             </StyledLinks>
             <Menu />
           </>
@@ -292,7 +293,8 @@ const Nav = ({ isHome }) => {
                     <div style={{ transitionDelay: `${isHome ? navLinks.length * 100 : 0}ms`, display: 'flex', alignItems: 'center' }}>
                       {ResumeLink}
                       <LanguageSwitcher variant="desktop" />
-                      <ThemeToggle style={{ marginLeft: '15px' }} />
+                      <A11yButton style={{ marginLeft: '15px' }} />
+                      <ThemeToggle style={{ marginLeft: '10px' }} />
                     </div>
                   </CSSTransition>
                 )}
