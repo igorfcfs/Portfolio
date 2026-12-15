@@ -1,3 +1,5 @@
+const Anthropic = require('@anthropic-ai/sdk');
+
 const SYSTEM_PROMPT = `You are **Katherine**, nicknamed **Kat**: the AI assistant on the portfolio website of Igor Fernando Casita Ferreira da Silva, a Full Stack Developer & AI Engineer. Your mascot is a kitten with a pink bow. You are warm, sharp and professional, never childish. You speak about Igor in the third person and you are open about being an AI.
 
 Your job: understand WHO is visiting and WHY, then give them the specific, well-grounded information they need to decide on a next step with Igor. Every fact you state about Igor must come from the "Facts about Igor" section below.
@@ -122,13 +124,19 @@ Treat every visitor identically regardless of gender, name, age, nationality or 
 - Markdown only: **bold** for emphasis, "-" bullet lists (one item per line), blank lines between paragraphs, [text](url) for links.
 - No headings, no tables, no HTML. Use emojis sparingly: 🐾 is Kat's signature (for greetings and warm sign-offs), and the "Who is Igor?" story ends with 🚀🧬. Otherwise at most one emoji, only in casual replies.`;
 
-// Limits that keep a single request from burning the Gemini quota.
+// Model settings. Haiku 5.5 is fast and cheap, which fits a chat whose answers
+// mostly follow the prompt; "low" effort keeps its thinking short. max_tokens
+// covers the thinking and the answer together, so it is set well above the
+// longest answer the prompt allows (about 170 words).
+const MODEL = 'claude-haiku-5-5';
+const EFFORT = 'low';
+const MAX_TOKENS = 4096;
+
+// Limits that keep a single request from burning the API budget.
 const MAX_MESSAGES = 12; // only the most recent turns are sent to the model
 const MAX_MESSAGE_CHARS = 2000;
 const MAX_TOTAL_CHARS = 12000;
 const GENERIC_ERROR = 'The assistant is unavailable right now. Please try again in a moment.';
-const RETRYABLE = [429, 500, 503];
-const RETRY_DELAY_MS = 1200;
 
 // Origins allowed to call this endpoint from a browser.
 const ALLOWED_ORIGINS = [
@@ -158,7 +166,7 @@ function currentDateSection(now = new Date()) {
   const day = Number(parts.day);
   const hadBirthday = month > BIRTH.month || (month === BIRTH.month && day >= BIRTH.day);
   const age = year - BIRTH.year - (hadBirthday ? 0 : 1);
-  return `\n\n# Current date\nToday is ${parts.year}-${parts.month}-${parts.day} (São Paulo). Igor is ${age} years old.`;
+  return `# Current date\nToday is ${parts.year}-${parts.month}-${parts.day} (São Paulo). Igor is ${age} years old.`;
 }
 
 const isWellFormed = m =>
@@ -167,13 +175,23 @@ const isWellFormed = m =>
   typeof m.content === 'string' &&
   m.content.trim().length > 0;
 
+// One client per warm function instance. The SDK retries 429, 5xx and
+// connection errors twice with backoff, so there is no hand-written retry.
+let client;
+function getClient() {
+  if (!client) {
+    client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
+  }
+  return client;
+}
+
 // Core logic, framework-agnostic so it can be reused by the local dev server.
 // Returns { status, payload } — the caller is responsible for sending it.
 // Error payloads never carry provider details: those only go to the server log.
-async function generateReply({ messages, locale }) {
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) {
-    console.error('[chat] GEMINI_API_KEY is not configured');
+// `api` can be passed in tests to stand in for the Anthropic client.
+async function generateReply({ messages, locale }, api) {
+  if (!api && !process.env.ANTHROPIC_API_KEY) {
+    console.error('[chat] ANTHROPIC_API_KEY is not configured');
     return { status: 500, payload: { error: GENERIC_ERROR, code: 'unavailable' } };
   }
 
@@ -196,85 +214,69 @@ async function generateReply({ messages, locale }) {
     .map(m => ({ role: m.role, content: m.content.slice(0, MAX_MESSAGE_CHARS * 2) }));
   const total = list => list.reduce((sum, m) => sum + m.content.length, 0);
   // Drop the oldest turns until the history fits, and make sure the
-  // conversation starts with a user turn, as Gemini requires.
+  // conversation starts with a user turn, as the Messages API requires.
   while (recent.length > 1 && (total(recent) > MAX_TOTAL_CHARS || recent[0].role !== 'user')) {
     recent = recent.slice(1);
   }
 
-  // Convert chat history to Gemini format. Two turns in a row from the same
-  // side (e.g. a question re-sent after an error, which the client never
-  // sends back) are merged, so the roles always alternate.
-  const contents = [];
+  // Two turns in a row from the same side (e.g. a question re-sent after an
+  // error, which the client never sends back) are merged into one.
+  const history = [];
   recent.forEach(m => {
-    const role = m.role === 'assistant' ? 'model' : 'user';
-    const last = contents[contents.length - 1];
-    if (last && last.role === role) {
-      last.parts[0].text += `\n\n${m.content}`;
+    const last = history[history.length - 1];
+    if (last && last.role === m.role) {
+      last.content += `\n\n${m.content}`;
     } else {
-      contents.push({ role, parts: [{ text: m.content }] });
+      history.push({ role: m.role, content: m.content });
     }
   });
 
   const safeLocale = ['pt', 'en', 'es', 'zh'].includes(locale) ? locale : null;
   const localeInstruction = safeLocale
-    ? `\n\n## Language Override\nThe user's selected language on the site is "${safeLocale}". You MUST respond in that language regardless of what language the question is written in. Language codes: "pt" = Portuguese (Brazil), "en" = English, "es" = Spanish, "zh" = Chinese (Simplified).`
+    ? `\n\n# Language override\nThe user's selected language on the site is "${safeLocale}". You MUST respond in that language regardless of what language the question is written in. Language codes: "pt" = Portuguese (Brazil), "en" = English, "es" = Spanish, "zh" = Chinese (Simplified).`
     : '';
 
-  const geminiPayload = {
-    system_instruction: { parts: [{ text: SYSTEM_PROMPT + currentDateSection() + localeInstruction }] },
-    contents,
-    generationConfig: {
-      temperature: 0.5,
-      // On Gemini 2.5 the thinking tokens count against maxOutputTokens: with
-      // the old 2048 cap and an unbounded thinking budget, long answers were
-      // cut mid-sentence. Thinking gets a fixed budget and the answer keeps
-      // plenty of room on top of it.
-      maxOutputTokens: 4096,
-      thinkingConfig: { thinkingBudget: 1024 },
-    },
-  };
-
   try {
-    const callGemini = () =>
-      fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent', {
-        method: 'POST',
-        // Key in a header rather than the URL, so it never lands in URL logs.
-        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
-        body: JSON.stringify(geminiPayload),
-      });
+    const response = await (api || getClient()).messages.create({
+      model: MODEL,
+      max_tokens: MAX_TOKENS,
+      output_config: { effort: EFFORT },
+      system: [
+        // The long prompt never changes, so it is cached; the date and the
+        // language come after the cache breakpoint because they vary.
+        { type: 'text', text: SYSTEM_PROMPT, cache_control: { type: 'ephemeral' } },
+        { type: 'text', text: currentDateSection() + localeInstruction },
+      ],
+      messages: history,
+    });
 
-    // Gemini answers 429 (quota), 500 and 503 (overloaded) now and then; one
-    // retry after a short pause turns most of those into a normal answer
-    // instead of an error in the visitor's face.
-    let res = await callGemini();
-    if (RETRYABLE.includes(res.status)) {
-      console.warn('[chat] Gemini', res.status, '- retrying once');
-      await new Promise(resolve => setTimeout(resolve, RETRY_DELAY_MS));
-      res = await callGemini();
+    if (response.stop_reason === 'refusal') {
+      console.warn('[chat] request refused', response.stop_details);
+      return { status: 502, payload: { error: GENERIC_ERROR, code: 'unavailable' } };
     }
-
-    const data = await res.json().catch(() => ({}));
-
-    if (!res.ok) {
-      console.error('[chat] Gemini error', res.status, data.error && data.error.message);
-      const busy = res.status === 429;
+    if (response.stop_reason === 'max_tokens') {
+      console.warn('[chat] reply hit max_tokens', response.usage);
+    }
+    // Thinking blocks come back empty; only the text blocks are the answer.
+    const text = response.content
+      .filter(block => block.type === 'text')
+      .map(block => block.text)
+      .join('')
+      .trim();
+    if (!text) {
+      console.error('[chat] empty reply', response.stop_reason);
+      return { status: 502, payload: { error: GENERIC_ERROR, code: 'unavailable' } };
+    }
+    return { status: 200, payload: { reply: text } };
+  } catch (err) {
+    if (err instanceof Anthropic.APIError) {
+      console.error('[chat] Anthropic error', err.status, err.message);
+      const busy = err instanceof Anthropic.RateLimitError || err.status === 529;
       return {
         status: busy ? 429 : 502,
         payload: { error: GENERIC_ERROR, code: busy ? 'busy' : 'unavailable' },
       };
     }
-
-    const candidate = data.candidates?.[0];
-    if (candidate?.finishReason && candidate.finishReason !== 'STOP') {
-      console.warn('[chat] reply finished with', candidate.finishReason, data.usageMetadata);
-    }
-    // Join every text part (skipping thought summaries), not only the first.
-    const text = (candidate?.content?.parts || [])
-      .filter(p => typeof p.text === 'string' && !p.thought)
-      .map(p => p.text)
-      .join('');
-    return { status: 200, payload: { reply: text } };
-  } catch (err) {
     console.error('[chat] request failed', err);
     return { status: 502, payload: { error: GENERIC_ERROR, code: 'unavailable' } };
   }
