@@ -206,8 +206,25 @@ class ClipPlayer {
     this.hold = false;
     const v = this.current && this.videos[this.current];
     if (v && v.paused && !v.ended) {
-      v.play().catch(() => this.finish());
+      v.play().catch(e => {
+        // AbortError: paused again by a quick re-hover, which is fine
+        if (e && e.name !== 'AbortError') {
+          this.finish();
+        }
+      });
     }
+  }
+
+  // Holds the clip again if it has not passed its hold point yet. Past it,
+  // she is already on her way back: let the clip end, then start over.
+  rehold() {
+    const v = this.current && this.videos[this.current];
+    const clip = this.current && CLIPS[this.current];
+    if (v && clip && clip.holdAt && v.currentTime <= clip.holdAt) {
+      this.hold = true;
+      return true;
+    }
+    return false;
   }
 
   // Ends a looping clip: let it finish if that is close, else fade out.
@@ -539,8 +556,7 @@ const KatAvatar = ({ context, dancing, loveSignal, activity, boredAfter, classNa
     } else if (LOOPS[want]) {
       if (busy === want) {
         if (want === 'hold') {
-          player.hold = true;
-          setHeld(true);
+          setHeld(player.rehold());
         }
       } else if (busy) {
         // Something else is on: fade it out first; its end re-runs this.
