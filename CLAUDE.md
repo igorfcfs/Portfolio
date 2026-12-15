@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project overview
 
-Igor Fernando Casita's personal portfolio site — a fork of Brittany Chiang's [v4](https://github.com/bchiang7/v4) portfolio template, rebuilt on Gatsby 3 + React 17 + styled-components, with added bilingual (en/pt) support and academic/blog content sections. Deployed to GitHub Pages under the `/Portfolio` path prefix.
+Igor Fernando Casita's personal portfolio site — a fork of Brittany Chiang's [v4](https://github.com/bchiang7/v4) portfolio template, rebuilt on Gatsby 5 + React 18 + styled-components, with added bilingual (en/pt) support and academic/blog content sections. Production is Vercel at https://igorcasita.com (deployed from `main`, root path, AI chat enabled). `npm run deploy` still publishes a chat-less static copy to GitHub Pages under the `/Portfolio` path prefix.
 
 ## Commands
 
@@ -20,7 +20,7 @@ npm run deploy       # gatsby build --prefix-paths && gh-pages -d public (publis
 
 There is no test suite or lint script wired into package.json (`lint-staged` runs `eslint --fix` + `prettier` only on pre-commit via husky, on `*.{js,css,json,md}`). To lint manually, run eslint directly (config is `@upstatement/eslint-config/react` via `.eslintrc`).
 
-Node version is pinned in `.nvmrc` (14.16.0) — use `nvm install`/`nvm use` if working outside a container.
+Node version is pinned in `.nvmrc` (24.18.0) — use `nvm install`/`nvm use` if working outside a container.
 
 ## Architecture
 

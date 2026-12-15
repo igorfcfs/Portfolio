@@ -59,5 +59,18 @@
   "footer_rights": "由 Igor Fernando Casita 设计与开发",
 
   "theme_toggle_to_light": "切换至浅色模式",
-  "theme_toggle_to_dark": "切换至深色模式"
+  "theme_toggle_to_dark": "切换至深色模式",
+
+  "featured_gallery": "{count, plural, other {查看 # 张图片}}",
+  "featured_gallery_label": "打开 {title} 的图片",
+  "academic_languages_courses_heading": "语言课程",
+  "academic_languages_present": "至今",
+  "academic_languages_since": "自 {date} 起",
+  "academic_languages_carousel_prev": "上一组课程",
+  "academic_languages_carousel_next": "下一组课程",
+  "projects_count": "{count, plural, other {# 个项目}}",
+  "projects_filter_all": "全部",
+  "projects_github_link": "GitHub 链接",
+  "projects_external_link": "外部链接",
+  "projects_no_results": "没有符合此筛选条件的项目。"
 }

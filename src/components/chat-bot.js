@@ -324,11 +324,11 @@ const Bubble = styled.div`
 
   strong {
     font-weight: 600;
-    color: ${({ role }) => (role === 'user' ? 'inherit' : 'var(--white)')};
+    color: ${({ $role }) => ($role === 'user' ? 'inherit' : 'var(--white)')};
   }
 
   a {
-    color: ${({ role }) => (role === 'user' ? 'var(--navy)' : 'var(--accent)')};
+    color: ${({ $role }) => ($role === 'user' ? 'var(--navy)' : 'var(--accent)')};
     text-decoration: underline;
   }
 
@@ -351,12 +351,12 @@ const Bubble = styled.div`
       content: '▹';
       position: absolute;
       left: 0;
-      color: ${({ role }) => (role === 'user' ? 'var(--navy)' : 'var(--accent)')};
+      color: ${({ $role }) => ($role === 'user' ? 'var(--navy)' : 'var(--accent)')};
     }
   }
 
-  ${({ role }) =>
-    role === 'user'
+  ${({ $role }) =>
+    $role === 'user'
       ? css`
           align-self: flex-end;
           background: var(--accent);
@@ -615,6 +615,19 @@ const ChatBot = () => {
   const [loading, setLoading] = useState(false);
   const [showSuggestions, setShowSuggestions] = useState(true);
   const [streamingIdx, setStreamingIdx] = useState(-1);
+  // Finished replies only, for screen readers: announcing the word-by-word
+  // reveal would read out fragments of the same sentence over and over.
+  // Announced once, when a reply (or an error) arrives, as plain text; the
+  // counter remounts the node so an identical text is still re-announced.
+  const [announcement, setAnnouncement] = useState({ id: 0, text: '' });
+  const announce = text =>
+    setAnnouncement(prev => ({
+      id: prev.id + 1,
+      text: text
+        .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+        .replace(/[*_`#>]/g, '')
+        .replace(/^\s*[-+]\s+/gm, ''),
+    }));
   const [streamedText, setStreamedText] = useState('');
   const bottomRef = useRef(null);
   const inputRef = useRef(null);
@@ -711,12 +724,14 @@ const ChatBot = () => {
       // includes the user message), since the welcome message occupies index 0.
       const assistantIdx = updated.length;
       setMessages(prev => [...prev, { role: 'assistant', content: reply }]);
+      announce(reply);
       streamReply(reply, assistantIdx);
     } catch {
       setMessages(prev => [
         ...prev,
         { role: 'assistant', content: 'Connection error. Please try again.' },
       ]);
+      announce('Connection error. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -742,6 +757,18 @@ const ChatBot = () => {
             </button>
           </PanelHeader>
 
+          <div
+            aria-live="polite"
+            style={{
+              position: 'absolute',
+              width: 1,
+              height: 1,
+              overflow: 'hidden',
+              clip: 'rect(0 0 0 0)',
+              whiteSpace: 'nowrap',
+            }}>
+            <span key={announcement.id}>{announcement.text}</span>
+          </div>
           <MessageList>
             {messages.map((m, i) => {
               const isLast = i === messages.length - 1;
@@ -749,7 +776,7 @@ const ChatBot = () => {
               return (
                 <Bubble
                   key={i}
-                  role={m.role}
+                  $role={m.role}
                   ref={isLast && m.role === 'assistant' ? newMsgRef : null}>
                   {m.role === 'assistant' ? <MarkdownContent text={content} /> : m.content}
                 </Bubble>

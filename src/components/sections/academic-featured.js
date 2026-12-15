@@ -282,6 +282,11 @@ const StyledDegree = styled.li`
     text-align: justify;
 
     @media (max-width: 768px) {
+      text-align: left;
+      hyphens: auto;
+    }
+
+    @media (max-width: 768px) {
       padding: 20px 0;
       background-color: transparent;
       box-shadow: none;
@@ -301,6 +306,11 @@ const StyledDegree = styled.li`
     padding: 0;
     list-style: none;
     text-align: justify;
+
+    @media (max-width: 768px) {
+      text-align: left;
+      hyphens: auto;
+    }
 
     li {
       margin: 0 10px 5px 0;

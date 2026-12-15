@@ -46,6 +46,7 @@ exports.createSchemaCustomization = ({ actions }) => {
       tech: [String]
       showInProjects: Boolean
       cover: File @fileByRelativePath
+      gallery: [File] @fileByRelativePath
       logo: File @fileByRelativePath
 
       # ADICIONADOS AGORA:

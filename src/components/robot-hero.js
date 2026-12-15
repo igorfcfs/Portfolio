@@ -496,6 +496,28 @@ function RobotPrototype({
   );
 }
 
+// The studio lighting (HDR) and the 3D scene load from third-party CDNs. If
+// one of them fails, React would otherwise unmount the whole page and leave
+// it blank; this boundary swallows the error and renders nothing instead.
+class SceneErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { failed: false };
+  }
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  componentDidCatch(error) {
+    console.warn('[robot-hero] 3D asset failed to load:', error && error.message);
+  }
+
+  render() {
+    return this.state.failed ? null : this.props.children;
+  }
+}
+
 function RobotCanvas() {
   return (
     <Canvas shadows camera={{ position: [0, 0.2, 6], fov: 40 }} gl={{ alpha: true }} style={{ background: 'transparent' }}>
@@ -507,8 +529,13 @@ function RobotCanvas() {
 
       <directionalLight position={[-5, 2, -5]} intensity={0} color="#dbdbdb" />
 
+      <SceneErrorBoundary>
+        <Suspense fallback={null}>
+          <Environment preset="studio" blur={0.5} />
+        </Suspense>
+      </SceneErrorBoundary>
+
       <Suspense fallback={null}>
-        <Environment preset="studio" blur={0.5} />
 
         <ResponsiveGroup>
           <ContactShadows position={[0, -0.79, 0]} opacity={0.5} scale={15} resolution={512} blur={1.7} far={2.5} color="#000000" />
@@ -540,7 +567,11 @@ const RobotHero = () => {
 
   if (!shouldRender) return null;
 
-  return <RobotCanvas />;
+  return (
+    <SceneErrorBoundary>
+      <RobotCanvas />
+    </SceneErrorBoundary>
+  );
 };
 
 export default RobotHero;

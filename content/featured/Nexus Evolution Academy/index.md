@@ -2,6 +2,8 @@
 date: '3'
 title: 'Nexus Evolution Academy'
 cover: './code.png'
+gallery:
+  - './course-card.png'
 github: 'https://github.com/Nexus-Evolution-Tech/Nexus-Evolution-Academy'
 external: '#'
 tech:

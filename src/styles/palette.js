@@ -79,6 +79,8 @@ const derive = (base, isDark) => ({
   'glass-bg': isDark ? alpha('#ffffff', 0.03) : alpha(light['lightest-slate'], 0.025),
   'glass-border': isDark ? alpha('#ffffff', 0.05) : alpha(light['lightest-slate'], 0.08),
   'canvas-bg': canvasBg,
+  'pink-tint-40': alpha(base.pink, 0.4),
+  'lightbox-bg': isDark ? alpha(dark['dark-navy'], 0.92) : alpha(light.navy, 0.94),
 });
 
 const palette = {

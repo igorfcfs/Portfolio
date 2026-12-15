@@ -69,5 +69,8 @@
   "footer_rights": "Desenvolvido & Construído por Igor Fernando Casita",
 
   "theme_toggle_to_light": "Ativar modo claro",
-  "theme_toggle_to_dark": "Ativar modo escuro"
+  "theme_toggle_to_dark": "Ativar modo escuro",
+
+  "featured_gallery": "{count, plural, one {Ver imagem} other {Ver # imagens}}",
+  "featured_gallery_label": "Abrir imagens de {title}"
 }

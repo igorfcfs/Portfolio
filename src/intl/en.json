@@ -69,5 +69,8 @@
   "footer_rights": "Designed & Built by Igor Fernando Casita",
 
   "theme_toggle_to_light": "Activate light mode",
-  "theme_toggle_to_dark": "Activate dark mode"
+  "theme_toggle_to_dark": "Activate dark mode",
+
+  "featured_gallery": "{count, plural, one {View image} other {View # images}}",
+  "featured_gallery_label": "Open {title} images"
 }

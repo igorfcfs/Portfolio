@@ -83,26 +83,69 @@ Igor started coding in 2019 trying to create games and discovered a passion for 
 - Format responses in Markdown. Use \`**bold**\` for emphasis, \`-\` for bullet lists (one item per line), and blank lines between paragraphs.
 - Keep it clean and scannable. Do not use headings (#). Do not use tables.`;
 
+// Limits that keep a single request from burning the Gemini quota.
+const MAX_MESSAGES = 12; // only the most recent turns are sent to the model
+const MAX_MESSAGE_CHARS = 2000;
+const MAX_TOTAL_CHARS = 12000;
+const GENERIC_ERROR = 'The assistant is unavailable right now. Please try again in a moment.';
+
+// Origins allowed to call this endpoint from a browser.
+const ALLOWED_ORIGINS = [
+  'https://igorcasita.com',
+  'https://www.igorcasita.com',
+  'http://localhost:8000',
+  'http://localhost:9000',
+];
+
+const isWellFormed = m =>
+  m &&
+  (m.role === 'user' || m.role === 'assistant') &&
+  typeof m.content === 'string' &&
+  m.content.trim().length > 0;
+
 // Core logic, framework-agnostic so it can be reused by the local dev server.
 // Returns { status, payload } — the caller is responsible for sending it.
+// Error payloads never carry provider details: those only go to the server log.
 async function generateReply({ messages, locale }) {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
-    return { status: 500, payload: { error: 'API key not configured' } };
+    console.error('[chat] GEMINI_API_KEY is not configured');
+    return { status: 500, payload: { error: GENERIC_ERROR } };
   }
 
-  if (!messages || !Array.isArray(messages)) {
+  if (!Array.isArray(messages) || messages.length === 0) {
     return { status: 400, payload: { error: 'messages array required' } };
   }
 
+  if (!messages.every(isWellFormed)) {
+    return { status: 400, payload: { error: 'invalid message' } };
+  }
+  // Only the visitor's newest question is held to the size cap; older turns
+  // (including the model's own long replies echoed back by the client) are
+  // trimmed instead of rejected, so a long conversation never gets stuck.
+  const latest = messages[messages.length - 1];
+  if (latest.role !== 'user' || latest.content.length > MAX_MESSAGE_CHARS) {
+    return { status: 400, payload: { error: 'message too long' } };
+  }
+  let recent = messages
+    .slice(-MAX_MESSAGES)
+    .map(m => ({ role: m.role, content: m.content.slice(0, MAX_MESSAGE_CHARS * 2) }));
+  const total = list => list.reduce((sum, m) => sum + m.content.length, 0);
+  // Drop the oldest turns until the history fits, and make sure the
+  // conversation starts with a user turn, as Gemini requires.
+  while (recent.length > 1 && (total(recent) > MAX_TOTAL_CHARS || recent[0].role !== 'user')) {
+    recent = recent.slice(1);
+  }
+
   // Convert chat history to Gemini format
-  const contents = messages.map(m => ({
+  const contents = recent.map(m => ({
     role: m.role === 'assistant' ? 'model' : 'user',
     parts: [{ text: m.content }],
   }));
 
-  const localeInstruction = locale
-    ? `\n\n## Language Override\nThe user's selected language on the site is "${locale}". You MUST respond in that language regardless of what language the question is written in. Language codes: "pt" = Portuguese (Brazil), "en" = English, "es" = Spanish, "zh" = Chinese (Simplified).`
+  const safeLocale = ['pt', 'en', 'es', 'zh'].includes(locale) ? locale : null;
+  const localeInstruction = safeLocale
+    ? `\n\n## Language Override\nThe user's selected language on the site is "${safeLocale}". You MUST respond in that language regardless of what language the question is written in. Language codes: "pt" = Portuguese (Brazil), "en" = English, "es" = Spanish, "zh" = Chinese (Simplified).`
     : '';
 
   const geminiPayload = {
@@ -116,10 +159,11 @@ async function generateReply({ messages, locale }) {
 
   try {
     const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
+      'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent',
       {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        // Key in a header rather than the URL, so it never lands in URL logs.
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
         body: JSON.stringify(geminiPayload),
       },
     );
@@ -127,28 +171,37 @@ async function generateReply({ messages, locale }) {
     const data = await res.json();
 
     if (!res.ok) {
-      return { status: res.status, payload: { error: data.error?.message || 'Gemini API error' } };
+      console.error('[chat] Gemini error', res.status, data.error && data.error.message);
+      const status = res.status === 429 ? 429 : 502;
+      return { status, payload: { error: GENERIC_ERROR } };
     }
 
     const text = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
     return { status: 200, payload: { reply: text } };
   } catch (err) {
-    return { status: 500, payload: { error: err.message } };
+    console.error('[chat] request failed', err);
+    return { status: 502, payload: { error: GENERIC_ERROR } };
   }
 }
 
-function applyCors(res) {
-  res.setHeader('Access-Control-Allow-Origin', '*');
+function applyCors(req, res) {
+  const origin = req.headers && req.headers.origin;
+  // Same-origin requests (the site on Vercel calling its own /api/chat)
+  // need no CORS header; only listed cross-origin callers get one.
+  if (origin && ALLOWED_ORIGINS.includes(origin)) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Vary', 'Origin');
+  }
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
 }
 
 // Vercel serverless function handler.
 module.exports = async (req, res) => {
-  applyCors(res);
+  applyCors(req, res);
 
   if (req.method === 'OPTIONS') {
-    return res.status(200).end();
+    return res.status(204).end();
   }
 
   if (req.method !== 'POST') {
