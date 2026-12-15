@@ -13,7 +13,7 @@ const OG_LOCALE = { en: 'en_US', pt: 'pt_BR', es: 'es_ES', zh: 'zh_CN' };
 
 const Head = ({ title, description, image }) => {
   const { pathname } = useLocation();
-  const { locale } = useIntl();
+  const { locale, formatMessage } = useIntl();
 
   const { site } = useStaticQuery(
     graphql`
@@ -23,8 +23,6 @@ const Head = ({ title, description, image }) => {
             defaultTitle: title
             defaultDescription: description
             siteUrl
-            defaultImage: image
-            twitterUsername
           }
         }
       }
@@ -35,13 +33,16 @@ const Head = ({ title, description, image }) => {
     defaultTitle,
     defaultDescription,
     siteUrl,
-    defaultImage,
-    twitterUsername,
   } = site.siteMetadata;
+
+  // Link previews (WhatsApp, LinkedIn, X...) need an absolute image URL and
+  // its size up front. One 1200x630 card per locale lives in static/og/.
+  const lang = LOCALES.includes(locale) ? locale : 'en';
+  const defaultImage = `/og/${lang}.png`;
 
   const seo = {
     title: title || defaultTitle,
-    description: description || defaultDescription,
+    description: description || formatMessage({ id: 'seo_description', defaultMessage: defaultDescription }),
     image: `${siteUrl}${image || defaultImage}`,
     url: `${siteUrl}${pathname}`,
   };
@@ -66,15 +67,21 @@ const Head = ({ title, description, image }) => {
 
       <meta property="og:title" content={seo.title} />
       <meta property="og:description" content={seo.description} />
+      <meta property="og:site_name" content={defaultTitle} />
       <meta property="og:image" content={seo.image} />
+      <meta property="og:image:secure_url" content={seo.image} />
+      <meta property="og:image:type" content="image/png" />
+      <meta property="og:image:width" content="1200" />
+      <meta property="og:image:height" content="630" />
+      <meta property="og:image:alt" content={formatMessage({ id: 'seo_image_alt' })} />
       <meta property="og:url" content={seo.url} />
       <meta property="og:type" content="website" />
 
       <meta name="twitter:card" content="summary_large_image" />
-      <meta name="twitter:creator" content={twitterUsername} />
       <meta name="twitter:title" content={seo.title} />
       <meta name="twitter:description" content={seo.description} />
       <meta name="twitter:image" content={seo.image} />
+      <meta name="twitter:image:alt" content={formatMessage({ id: 'seo_image_alt' })} />
 
       <meta name="google-site-verification" content="DCl7VAf9tcz6eD9gb67NfkNnJ1PKRNcg8qQiwpbx9Lk" />
     </Helmet>

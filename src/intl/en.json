@@ -9,6 +9,8 @@
   "hero_greeting": "Hi, my name is",
   "hero_name": "Igor Fernando Casita.",
   "hero_subtitle": "Full Stack Developer & AI Engineer.",
+  "seo_description": "Igor Fernando Casita is a Full Stack Developer & AI Engineer building AI-powered, web, and mobile applications.",
+  "seo_image_alt": "Igor Fernando Casita, Full Stack Developer & AI Engineer",
   "hero_description": "I’m a Full Stack Developer & AI Engineer building AI-powered, web, and mobile applications using {react}, {java}, {node}, and {python}, designing production-ready REST APIs on top of {postgres}, {docker}, and well-documented APIs using {swagger}. I also work with AI agents, LLM integrations, and agentic workflows with Claude (Code, Science & Design).{br}{br}Currently a Full Stack Development Intern at Engineering Brasil (ENGDB), and pursuing a Bachelor’s degree in Information Systems at {usp}, with a planned academic progression to Bioinformatics.",
 
   "about_heading": "About Me",
