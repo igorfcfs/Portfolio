@@ -211,13 +211,18 @@ const KatAvatar = ({ context, dancing, loveSignal, activity, boredAfter, classNa
     return () => clearTimeout(timer);
   }, []);
 
-  // Heart eyes for a moment whenever the parent bumps loveSignal.
+  // Heart eyes for a moment whenever the parent bumps loveSignal. A bump
+  // that lands while she dances waits for the dance to end, so it is seen.
+  const shownLove = useRef(0);
   useEffect(() => {
-    if (!loveSignal) {return undefined;}
+    if (!loveSignal || dancing || shownLove.current === loveSignal) {
+      return undefined;
+    }
+    shownLove.current = loveSignal;
     setLove(true);
     const t = setTimeout(() => setLove(false), 1800);
     return () => clearTimeout(t);
-  }, [loveSignal]);
+  }, [loveSignal, dancing]);
 
   // Bored after a while without activity (header only).
   useEffect(() => {

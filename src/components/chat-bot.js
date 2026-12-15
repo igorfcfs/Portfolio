@@ -744,6 +744,16 @@ const ChatBot = () => {
   // Any interaction with the chat; Kat gets bored after a while without one.
   const [activity, setActivity] = useState(0);
   const touch = () => setActivity(n => n + 1);
+  // Reading counts too: scrolling or clicking in the panel, at most once a
+  // second so a scroll doesn't re-render the chat on every frame.
+  const lastTouch = useRef(0);
+  const touchSoft = () => {
+    const now = Date.now();
+    if (now - lastTouch.current > 1000) {
+      lastTouch.current = now;
+      touch();
+    }
+  };
   // Opening from Kat lets her grin for a moment first.
   const openTimer = useRef(null);
   const openWithGrin = () => {
@@ -906,7 +916,7 @@ const ChatBot = () => {
             loveSignal={loveSignal}
             activity={activity}
           />
-          <Panel>
+          <Panel onScrollCapture={touchSoft} onPointerDownCapture={touchSoft}>
             <PanelHeader>
               <div className="info">
                 <div className="name">Kat</div>
