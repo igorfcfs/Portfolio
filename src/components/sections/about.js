@@ -23,6 +23,45 @@ const StyledAboutSection = styled.section`
   }
 `;
 const StyledText = styled.div`
+  /* Strengths and growth points: two short lists side by side. */
+  .traits {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    margin: 10px 0 20px;
+
+    @media (max-width: 480px) {
+      grid-template-columns: 1fr;
+    }
+
+    h3 {
+      margin: 0 0 10px;
+      color: var(--lightest-slate);
+      font-size: var(--fz-md);
+    }
+
+    ul {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    li {
+      position: relative;
+      margin-bottom: 8px;
+      padding-left: 18px;
+      font-size: var(--fz-md);
+      line-height: 1.5;
+
+      &:before {
+        content: '▹';
+        position: absolute;
+        left: 0;
+        color: var(--accent);
+      }
+    }
+  }
+
   ul.skills-list {
     display: grid;
     grid-template-columns: repeat(2, minmax(140px, 200px));
@@ -145,6 +184,41 @@ const About = () => {
             <p>
               <FormattedMessage id="about_p1" />
             </p>
+
+            <p>
+              <FormattedMessage id="about_dream" />
+            </p>
+
+            <p>
+              <FormattedMessage id="about_inclusive" />
+            </p>
+
+            <div className="traits">
+              <div>
+                <h3>
+                  <FormattedMessage id="about_strengths_title" />
+                </h3>
+                <ul>
+                  {[1, 2, 3].map(n => (
+                    <li key={n}>
+                      <FormattedMessage id={`about_strengths_${n}`} />
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div>
+                <h3>
+                  <FormattedMessage id="about_growth_title" />
+                </h3>
+                <ul>
+                  {[1, 2, 3].map(n => (
+                    <li key={n}>
+                      <FormattedMessage id={`about_growth_${n}`} />
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
 
             <p>
               <FormattedMessage id="about_p2" />{' '}
