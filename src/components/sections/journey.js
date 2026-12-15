@@ -296,6 +296,30 @@ const StyledJourney = styled.section`
     }
   }
 
+  /* Short screens (landscape phones): everything must fit the sticky
+     stage, so the frame shrinks and the card text is clamped. */
+  @media (max-height: 600px) {
+    .stage {
+      gap: 8px;
+      padding: 56px 0 8px;
+    }
+    .frame {
+      height: 42vh;
+      min-height: 0;
+    }
+    .card {
+      min-height: 0;
+      padding: 10px 14px;
+
+      p:not(.place) {
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+      }
+    }
+  }
+
   /* Reduced motion: a plain list, same content. */
   .static-list {
     display: grid;
@@ -333,17 +357,19 @@ const StyledJourney = styled.section`
   }
 `;
 
-const StopText = ({ stop, linkLabel }) => (
+// `linkable` is false where the text is not shown on screen (the sr-only
+// list) and the stage link is kept out of the tab order, being aria-hidden.
+const StopText = ({ stop, linkLabel, linkable = true }) => (
   <>
     {stop.year && <span className="year">{stop.year}</span>}
     <h3>{stop.title}</h3>
     <p className="place">{stop.place}</p>
     <p>
       {stop.text}
-      {stop.link && (
+      {stop.link && linkable && (
         <>
           {' '}
-          <a href={stop.link} aria-label={linkLabel} title={linkLabel}>
+          <a href={stop.link} aria-label={linkLabel} title={linkLabel} tabIndex={-1}>
             →
           </a>
         </>
@@ -355,6 +381,7 @@ const StopText = ({ stop, linkLabel }) => (
 StopText.propTypes = {
   stop: PropTypes.object.isRequired,
   linkLabel: PropTypes.string,
+  linkable: PropTypes.bool,
 };
 
 const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
@@ -579,7 +606,7 @@ const Journey = () => {
       <ol className="sr-only">
         {stops.map((stop, i) => (
           <li key={i}>
-            <StopText stop={stop} linkLabel={linkLabel} />
+            <StopText stop={stop} linkable={false} />
           </li>
         ))}
       </ol>
@@ -595,7 +622,10 @@ const Journey = () => {
             <div className="track" ref={trackRef}>
               {stops.map((stop, i) => (
                 <div className="panel" key={i}>
-                  <Scene type={stop.scene} active={i === active} />
+                  <Scene
+                    type={stop.scene}
+                    active={i === active && (stop.scene !== 'dojo' || atDummy)}
+                  />
                 </div>
               ))}
             </div>

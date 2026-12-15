@@ -575,7 +575,7 @@ const Featured = () => {
                               {(n === 0 || nearStrips[i]) && (
                                 <GatsbyImage
                                   image={g.image}
-                                  alt={n === 0 ? title : ''}
+                                  alt={g.alt}
                                   className="img"
                                   objectFit="contain"
                                   loading={n === 0 ? 'lazy' : 'eager'}
