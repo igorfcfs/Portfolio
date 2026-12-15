@@ -1,6 +1,6 @@
 /**
  * Minimal local dev server for the chat function.
- * Reads GEMINI_API_KEY from .env and proxies requests to Gemini API.
+ * Reads ANTHROPIC_API_KEY from .env and answers with the same code as api/chat.js.
  * Run with: node dev-chat-server.js
  */
 
@@ -59,5 +59,5 @@ const server = http.createServer(async (req, res) => {
 
 server.listen(PORT, () => {
   console.log(`\n✅ Chat dev server running at http://localhost:${PORT}`);
-  console.log(`   API key loaded: ${process.env.GEMINI_API_KEY ? 'YES ✓' : 'NO ✗'}\n`);
+  console.log(`   API key loaded: ${process.env.ANTHROPIC_API_KEY ? 'YES ✓' : 'NO ✗'}\n`);
 });
