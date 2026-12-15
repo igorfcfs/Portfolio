@@ -242,7 +242,7 @@ const BtnLabel = styled.div`
 const Launcher = styled.button`
   position: relative;
   display: block;
-  width: 96px;
+  width: 128px;
   padding: 0;
   border: none;
   background: none;
@@ -270,7 +270,7 @@ const Launcher = styled.button`
   }
 
   @media (max-width: 480px) {
-    width: 78px;
+    width: 100px;
   }
 `;
 
@@ -305,29 +305,32 @@ const CloseToggle = styled.button`
   }
 `;
 
-// Holds the panel and the Kat who sits on its top edge, outside the
-// panel's overflow clipping.
+// Holds the panel and the Kat who peeks over its top edge. She sits
+// behind the panel, which hides the bottom of her clips (where some of
+// them crop her feet).
 const PanelShell = styled.div`
   position: relative;
-  padding-top: 64px;
+  padding-top: 82px;
 
   .perched {
     position: absolute;
     top: 0;
-    left: 14px;
-    width: 80px;
-    z-index: 2;
+    left: 4px;
+    width: 112px;
+    z-index: 0;
     cursor: pointer;
   }
 `;
 
 const Panel = styled.div`
+  position: relative;
+  z-index: 1;
   width: 360px;
-  /* Never exceed the viewport: subtract the toggle button (62px),
-     the gap (12px), the wrapper's bottom offset (32px) and a top
-     safety margin (~24px) so the panel can't overflow the top edge. */
+  /* Never exceed the viewport: subtract Kat peeking over the top (82px),
+     the toggle button (62px), the gap (12px), the wrapper's bottom
+     offset (32px) and a top safety margin (~24px). */
   height: 560px;
-  max-height: calc(100vh - 194px);
+  max-height: calc(100vh - 212px);
   display: flex;
   flex-direction: column;
   background: var(--light-navy);
@@ -340,7 +343,8 @@ const Panel = styled.div`
   @media (max-width: 480px) {
     width: calc(100vw - 32px);
     height: auto;
-    max-height: calc(100vh - 160px);
+    /* and keep Kat clear of the site's top bar */
+    max-height: calc(100vh - 244px);
   }
 `;
 
@@ -348,9 +352,7 @@ const PanelHeader = styled.div`
   display: flex;
   align-items: center;
   gap: 10px;
-  /* room on the left for the Kat sitting on the panel's top edge */
-  padding: 16px 20px 16px 106px;
-  min-height: 72px;
+  padding: 16px 20px;
   background: var(--navy);
   border-bottom: 1px solid var(--lightest-navy);
   flex-shrink: 0;
