@@ -750,6 +750,7 @@ const ChatBot = () => {
   // Bumped on every exchange so Kat shows heart eyes (see kat-avatar.js).
   const [loveSignal, setLoveSignal] = useState(0);
   const love = () => setLoveSignal(n => n + 1);
+  const [danceSignal, setDanceSignal] = useState(0);
   // Any interaction with the chat; Kat gets bored after a while without one.
   const [activity, setActivity] = useState(0);
   const touch = () => setActivity(n => n + 1);
@@ -916,6 +917,7 @@ const ChatBot = () => {
     setMessages(updated);
     setInput('');
     setLoading(true);
+    setDanceSignal(n => n + 1);
     love();
 
     try {
@@ -961,6 +963,7 @@ const ChatBot = () => {
             context="header"
             title={header.avatar}
             dancing={loading || streamingIdx !== -1}
+            danceSignal={danceSignal}
             loveSignal={loveSignal}
             activity={activity}
           />
