@@ -28,8 +28,8 @@ import grinClip from '@images/kat/kat-grin.mp4';
 // - touch screens: a tap stands in for hover; she grins the first time the
 //   chat opens, and a tap on her in the chat shows the paw and heart eyes.
 // - header (chat open): hovering her makes her cover her mouth with a paw,
-//   with heart eyes, held while the pointer stays; while `dancing` she
-//   dances; each `loveSignal` bump shows the heart eyes once.
+//   with heart eyes, held while the pointer stays; each `danceSignal` bump
+//   makes her dance once (one dance per question, not a loop); each `loveSignal` bump shows the heart eyes once.
 // - both: after `boredAfter` ms with no `activity` (or hover) she rolls
 //   her eyes.
 // - now and then, when nothing else is going on, she plays an idle clip.
@@ -184,7 +184,11 @@ class ClipPlayer {
     this.timers = new Set();
     this.onEnd = null;
 
-    const gl = canvas.getContext('webgl', { premultipliedAlpha: true, alpha: true, antialias: false });
+    const gl = canvas.getContext('webgl', {
+      premultipliedAlpha: true,
+      alpha: true,
+      antialias: false,
+    });
     if (!gl) {
       this.ok = false;
       return;
@@ -536,7 +540,16 @@ const prefersReducedMotion = () =>
   window.matchMedia &&
   window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-const KatAvatar = ({ context, dancing, loveSignal, activity, boredAfter, className, title }) => {
+const KatAvatar = ({
+  context,
+  dancing,
+  danceSignal,
+  loveSignal,
+  activity,
+  boredAfter,
+  className,
+  title,
+}) => {
   const rootRef = useRef(null);
   const canvasRef = useRef(null);
   const playerRef = useRef(null);
@@ -617,6 +630,27 @@ const KatAvatar = ({ context, dancing, loveSignal, activity, boredAfter, classNa
     }
   }, [context]);
 
+  // One dance per question: each danceSignal bump queues it (even while the
+  // previous answer is still streaming, or its dance is still playing). A
+  // queued dance that never got its turn, e.g. because the pointer held her
+  // pose, is dropped after a while. A freshly mounted avatar (the chat was
+  // reopened mid-answer) ignores the signals that already happened.
+  const [danceQ, setDanceQ] = useState(false);
+  const shownDance = useRef(danceSignal);
+  useEffect(() => {
+    if (danceSignal && shownDance.current !== danceSignal) {
+      shownDance.current = danceSignal;
+      setDanceQ(true);
+    }
+  }, [danceSignal]);
+  useEffect(() => {
+    if (!danceQ) {
+      return undefined;
+    }
+    const t = setTimeout(() => setDanceQ(false), 15000);
+    return () => clearTimeout(t);
+  }, [danceQ]);
+
   // Heart eyes once per loveSignal bump; the scheduler plays it when the
   // dance is over, so it is seen.
   const shownLove = useRef(0);
@@ -659,7 +693,7 @@ const KatAvatar = ({ context, dancing, loveSignal, activity, boredAfter, classNa
     want = 'grin';
   } else if (context === 'header' && hover) {
     want = 'hold';
-  } else if (dancing) {
+  } else if (danceQ) {
     want = 'dance';
   } else if (pending) {
     want = pending;
@@ -688,6 +722,9 @@ const KatAvatar = ({ context, dancing, loveSignal, activity, boredAfter, classNa
     };
     const start = (key, name, opts = {}) => {
       playing.current = key;
+      if (key === 'dance') {
+        setDanceQ(false);
+      }
       if (!player.play(name, { ...opts, onEnd: () => done(key) })) {
         playing.current = null;
       }
@@ -696,7 +733,7 @@ const KatAvatar = ({ context, dancing, loveSignal, activity, boredAfter, classNa
     const busy = playing.current;
     const LOOPS = {
       grin: ['grin', {}],
-      dance: ['dance', { loop: true }],
+      dance: ['dance', {}],
       hold: ['shy', { hold: true }],
     };
 
@@ -714,10 +751,8 @@ const KatAvatar = ({ context, dancing, loveSignal, activity, boredAfter, classNa
         start(want, ...LOOPS[want]);
         setHeld(want === 'hold');
       }
-    } else if (busy === 'grin') {
-      // short: let her finish the grin
-    } else if (busy === 'dance') {
-      player.stop();
+    } else if (busy === 'grin' || busy === 'dance') {
+      // one-shots: let her finish
     } else if (busy === 'hold') {
       setHeld(false);
       player.release();
@@ -756,7 +791,8 @@ const KatAvatar = ({ context, dancing, loveSignal, activity, boredAfter, classNa
         if (context === 'header') {
           setPending('love');
         }
-      }}>
+      }}
+    >
       <Stage className={held ? 'held' : undefined}>
         <Still>
           <img src={stillImg} alt="" width={FRAME_W} height={FRAME_H} decoding="async" />
@@ -773,6 +809,7 @@ const KatAvatar = ({ context, dancing, loveSignal, activity, boredAfter, classNa
 KatAvatar.propTypes = {
   context: PropTypes.oneOf(['launcher', 'header']),
   dancing: PropTypes.bool,
+  danceSignal: PropTypes.number,
   loveSignal: PropTypes.number,
   activity: PropTypes.number,
   boredAfter: PropTypes.number,
@@ -783,6 +820,7 @@ KatAvatar.propTypes = {
 KatAvatar.defaultProps = {
   context: 'launcher',
   dancing: false,
+  danceSignal: 0,
   loveSignal: 0,
   activity: 0,
   boredAfter: 20000,
