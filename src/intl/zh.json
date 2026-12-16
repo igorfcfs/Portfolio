@@ -136,6 +136,8 @@
   "a11y_visual_projects": "每个精选项目都有一张每隔几秒切换的图片，一次显示一张。在图片上按回车键打开图库，然后用左右方向键浏览。再往下是其他项目的网格，可按技术筛选。",
   "a11y_chat_open": "打开与 AI 助手 Kat 的对话",
   "a11y_chat_close": "关闭对话",
+  "a11y_kat_mute": "将 Kat 静音",
+  "a11y_kat_unmute": "取消 Kat 静音",
   "a11y_chat_input": "发给 Kat 的消息",
   "a11y_chat_send": "发送消息",
   "a11y_lightbox_close": "关闭图库",

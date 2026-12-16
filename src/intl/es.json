@@ -136,6 +136,8 @@
   "a11y_visual_projects": "Cada proyecto destacado tiene una imagen que cambia cada pocos segundos, una a la vez. Pulsa Intro sobre ella para abrir la galería y usa las flechas izquierda y derecha. Más abajo, una cuadrícula de otros proyectos con filtros por tecnología.",
   "a11y_chat_open": "Abrir el chat con Kat, la asistente de IA",
   "a11y_chat_close": "Cerrar el chat",
+  "a11y_kat_mute": "Silenciar a Kat",
+  "a11y_kat_unmute": "Activar el sonido de Kat",
   "a11y_chat_input": "Mensaje para Kat",
   "a11y_chat_send": "Enviar mensaje",
   "a11y_lightbox_close": "Cerrar galería",

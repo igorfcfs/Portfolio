@@ -5,6 +5,7 @@ import { getA11y } from '@utils/a11y-store';
 import { OPEN_CHAT_EVENT } from '@utils/a11y-actions';
 import { speak } from '@utils/speech';
 import KatAvatar, { KAT_COLORS } from './kat-avatar';
+import KatSoundToggle from './kat-sound-toggle';
 
 const ENDPOINT =
   typeof window !== 'undefined' && window.location.hostname === 'localhost'
@@ -974,6 +975,7 @@ const ChatBot = () => {
                 <div className="role">{header.role}</div>
                 <div className="status">● {header.online}</div>
               </div>
+              <KatSoundToggle labelOn={a11y('a11y_kat_unmute')} labelOff={a11y('a11y_kat_mute')} />
               <button className="close-btn" onClick={closeChat} aria-label={a11y('a11y_chat_close')}>
                 <CloseIcon />
               </button>
@@ -1072,6 +1074,9 @@ const ChatBot = () => {
             title={`${label.title} (C)`}>
             <KatAvatar context="launcher" />
           </Launcher>
+        )}
+        {!open && (
+          <KatSoundToggle className="badge" labelOn={a11y('a11y_kat_unmute')} labelOff={a11y('a11y_kat_mute')} />
         )}
       </ToggleBtnWrapper>
     </Wrapper>

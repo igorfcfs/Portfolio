@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
 import styled, { keyframes } from 'styled-components';
 
+import { canKatSpeak, subscribeKatSound } from '@utils/kat-sound';
 import stillImg from '@images/kat/kat-still.webp';
 import irisImg from '@images/kat/kat-iris.webp';
 import eyeMaskImg from '@images/kat/kat-eye-mask.webp';
@@ -32,6 +33,9 @@ import grinClip from '@images/kat/kat-grin.mp4';
 // - both: after `boredAfter` ms with no `activity` (or hover) she rolls
 //   her eyes.
 // - now and then, when nothing else is going on, she plays an idle clip.
+// - sound: the clips carry Kat's sounds. They play once the visitor has
+//   interacted with the page (a browser rule) and can be muted with
+//   KatSoundToggle; the choice is remembered (see utils/kat-sound.js).
 // - prefers-reduced-motion, no WebGL, or a browser that refuses to play
 //   (e.g. iOS Low Power Mode): she stays on the still image.
 // ---------------------------------------------------------------------------
@@ -84,6 +88,90 @@ void main() {
   gl_FragColor = vec4(min(rgb, vec3(a)), a);
 }`;
 
+// The clip elements are shared by every KatAvatar, so a clip unlocked for
+// sound once stays unlocked (see unlockVideos).
+const POOL = {};
+
+const getVideo = name => {
+  if (!POOL[name]) {
+    const v = document.createElement('video');
+    v.muted = true;
+    v.defaultMuted = true;
+    v.playsInline = true;
+    v.setAttribute('playsinline', '');
+    v.setAttribute('muted', '');
+    v.preload = 'auto';
+    v.src = CLIPS[name].src;
+    POOL[name] = v;
+  }
+  return POOL[name];
+};
+
+// Safari and iOS allow a video to play with sound only if play() was first
+// called from inside a tap or key press, per element, and refuse it later
+// from a timer or effect even after the visitor has interacted. So on the
+// first interaction every clip is started and stopped again, silently, which
+// unlocks it for the sound that comes later.
+let unlockBound = false;
+let unlocked = false;
+// Clips being unlocked right now; a player that starts one takes it over.
+const unlocking = new Set();
+
+const unlockVideos = () => {
+  if (unlocked || !canKatSpeak()) {
+    return;
+  }
+  unlocked = true;
+  Object.keys(CLIPS).forEach(name => {
+    const v = getVideo(name);
+    if (!v.paused) {
+      return;
+    }
+    v.muted = false;
+    v.volume = 0;
+    unlocking.add(v);
+    const p = v.play();
+    const done = () => {
+      if (!unlocking.delete(v)) {
+        return;
+      }
+      v.pause();
+      try {
+        v.currentTime = 0;
+      } catch (e) {
+        // not seekable yet
+      }
+      v.volume = 1;
+      v.muted = !canKatSpeak();
+    };
+    if (p && p.then) {
+      p.then(done, () => {
+        if (unlocking.delete(v)) {
+          v.volume = 1;
+          v.muted = true;
+        }
+      });
+    } else {
+      done();
+    }
+  });
+};
+
+const bindUnlock = () => {
+  if (unlockBound || typeof window === 'undefined') {
+    return;
+  }
+  unlockBound = true;
+  const events = ['pointerdown', 'pointerup', 'keydown'];
+  const handler = () => {
+    unlockVideos();
+    if (unlocked) {
+      events.forEach(e => window.removeEventListener(e, handler, true));
+    }
+  };
+  events.forEach(e => window.addEventListener(e, handler, { capture: true, passive: true }));
+};
+
 // Draws one stacked-alpha clip at a time into a WebGL canvas.
 class ClipPlayer {
   constructor(canvas, root) {
@@ -135,19 +223,20 @@ class ClipPlayer {
     };
     canvas.addEventListener('webglcontextlost', this.lost);
     this.canvas = canvas;
+    // Muting takes effect at once; unmuting waits for the next clip.
+    this.unsubscribeSound = subscribeKatSound(() => {
+      Object.values(this.videos).forEach(v => {
+        v.muted = !canKatSpeak();
+      });
+      // Turning sound on is itself a tap: unlock the clips now.
+      unlockVideos();
+    });
+    bindUnlock();
   }
 
   video(name) {
     if (!this.videos[name]) {
-      const v = document.createElement('video');
-      v.muted = true;
-      v.defaultMuted = true;
-      v.playsInline = true;
-      v.setAttribute('playsinline', '');
-      v.setAttribute('muted', '');
-      v.preload = 'auto';
-      v.src = CLIPS[name].src;
-      this.videos[name] = v;
+      this.videos[name] = getVideo(name);
     }
     return this.videos[name];
   }
@@ -192,12 +281,31 @@ class ClipPlayer {
     } catch (e) {
       // not seekable yet; it starts at 0 anyway
     }
+    // The clips carry Kat's sounds. Browsers allow sound only after the
+    // visitor has interacted with the page, so try with sound and fall back
+    // to silent playback when refused.
+    unlocking.delete(v);
+    v.volume = 1;
+    v.muted = !canKatSpeak();
     const p = v.play();
     if (p && p.catch) {
       p.catch(() => {
-        // autoplay refused (e.g. iOS Low Power Mode): stay on the still
-        if (this.current === name) {
+        if (this.current !== name) {
+          return;
+        }
+        if (v.muted) {
+          // autoplay refused altogether (e.g. iOS Low Power Mode): stay on the still
           this.finish();
+          return;
+        }
+        v.muted = true;
+        const again = v.play();
+        if (again && again.catch) {
+          again.catch(() => {
+            if (this.current === name) {
+              this.finish();
+            }
+          });
         }
       });
     }
@@ -263,6 +371,7 @@ class ClipPlayer {
         if (!this.shown) {
           this.shown = true;
           this.show(true);
+          this.root.dataset.katAudio = v.muted ? 'muted' : 'sound';
         }
       }
       // Fade back to the still just before the end, so the crossfade
@@ -291,6 +400,7 @@ class ClipPlayer {
     this.current = null;
     this.onEnd = null;
     this.show(false);
+    this.fadeOut(this.videos[name]);
     this.later(() => {
       if (!this.current) {
         cancelAnimationFrame(this.raf);
@@ -305,6 +415,22 @@ class ClipPlayer {
     }, FADE_MS + 40);
   }
 
+  // Lowers the clip's sound over the crossfade, so it never cuts off.
+  fadeOut(v) {
+    if (!v || v.muted) {
+      return;
+    }
+    const t0 = performance.now();
+    const step = () => {
+      const k = Math.min(1, (performance.now() - t0) / FADE_MS);
+      v.volume = 1 - k;
+      if (k < 1 && !v.paused && this.current === null) {
+        requestAnimationFrame(step);
+      }
+    };
+    step();
+  }
+
   halt() {
     cancelAnimationFrame(this.raf);
     Object.values(this.videos).forEach(v => v.pause());
@@ -313,12 +439,11 @@ class ClipPlayer {
   }
 
   destroy() {
+    if (this.unsubscribeSound) {
+      this.unsubscribeSound();
+    }
     this.halt();
     this.timers.forEach(clearTimeout);
-    Object.values(this.videos).forEach(v => {
-      v.removeAttribute('src');
-      v.load();
-    });
     if (this.canvas) {
       this.canvas.removeEventListener('webglcontextlost', this.lost);
     }
@@ -620,7 +745,9 @@ const KatAvatar = ({ context, dancing, loveSignal, activity, boredAfter, classNa
       aria-hidden={title ? undefined : true}
       onPointerEnter={e => e.pointerType === 'mouse' && setHover(true)}
       onPointerLeave={() => setHover(false)}
-      onPointerDown={e => {
+      onPointerUp={e => {
+        // A tap counts as the visitor's interaction (and lets sound play)
+        // only once the finger lifts, so react then.
         if (e.pointerType === 'mouse') {
           return;
         }
