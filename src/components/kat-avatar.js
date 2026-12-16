@@ -88,6 +88,90 @@ void main() {
   gl_FragColor = vec4(min(rgb, vec3(a)), a);
 }`;
 
+// The clip elements are shared by every KatAvatar, so a clip unlocked for
+// sound once stays unlocked (see unlockVideos).
+const POOL = {};
+
+const getVideo = name => {
+  if (!POOL[name]) {
+    const v = document.createElement('video');
+    v.muted = true;
+    v.defaultMuted = true;
+    v.playsInline = true;
+    v.setAttribute('playsinline', '');
+    v.setAttribute('muted', '');
+    v.preload = 'auto';
+    v.src = CLIPS[name].src;
+    POOL[name] = v;
+  }
+  return POOL[name];
+};
+
+// Safari and iOS allow a video to play with sound only if play() was first
+// called from inside a tap or key press, per element, and refuse it later
+// from a timer or effect even after the visitor has interacted. So on the
+// first interaction every clip is started and stopped again, silently, which
+// unlocks it for the sound that comes later.
+let unlockBound = false;
+let unlocked = false;
+// Clips being unlocked right now; a player that starts one takes it over.
+const unlocking = new Set();
+
+const unlockVideos = () => {
+  if (unlocked || !canKatSpeak()) {
+    return;
+  }
+  unlocked = true;
+  Object.keys(CLIPS).forEach(name => {
+    const v = getVideo(name);
+    if (!v.paused) {
+      return;
+    }
+    v.muted = false;
+    v.volume = 0;
+    unlocking.add(v);
+    const p = v.play();
+    const done = () => {
+      if (!unlocking.delete(v)) {
+        return;
+      }
+      v.pause();
+      try {
+        v.currentTime = 0;
+      } catch (e) {
+        // not seekable yet
+      }
+      v.volume = 1;
+      v.muted = !canKatSpeak();
+    };
+    if (p && p.then) {
+      p.then(done, () => {
+        if (unlocking.delete(v)) {
+          v.volume = 1;
+          v.muted = true;
+        }
+      });
+    } else {
+      done();
+    }
+  });
+};
+
+const bindUnlock = () => {
+  if (unlockBound || typeof window === 'undefined') {
+    return;
+  }
+  unlockBound = true;
+  const events = ['pointerdown', 'pointerup', 'keydown'];
+  const handler = () => {
+    unlockVideos();
+    if (unlocked) {
+      events.forEach(e => window.removeEventListener(e, handler, true));
+    }
+  };
+  events.forEach(e => window.addEventListener(e, handler, { capture: true, passive: true }));
+};
+
 // Draws one stacked-alpha clip at a time into a WebGL canvas.
 class ClipPlayer {
   constructor(canvas, root) {
@@ -144,20 +228,15 @@ class ClipPlayer {
       Object.values(this.videos).forEach(v => {
         v.muted = !canKatSpeak();
       });
+      // Turning sound on is itself a tap: unlock the clips now.
+      unlockVideos();
     });
+    bindUnlock();
   }
 
   video(name) {
     if (!this.videos[name]) {
-      const v = document.createElement('video');
-      v.muted = true;
-      v.defaultMuted = true;
-      v.playsInline = true;
-      v.setAttribute('playsinline', '');
-      v.setAttribute('muted', '');
-      v.preload = 'auto';
-      v.src = CLIPS[name].src;
-      this.videos[name] = v;
+      this.videos[name] = getVideo(name);
     }
     return this.videos[name];
   }
@@ -205,6 +284,7 @@ class ClipPlayer {
     // The clips carry Kat's sounds. Browsers allow sound only after the
     // visitor has interacted with the page, so try with sound and fall back
     // to silent playback when refused.
+    unlocking.delete(v);
     v.volume = 1;
     v.muted = !canKatSpeak();
     const p = v.play();
@@ -364,10 +444,6 @@ class ClipPlayer {
     }
     this.halt();
     this.timers.forEach(clearTimeout);
-    Object.values(this.videos).forEach(v => {
-      v.removeAttribute('src');
-      v.load();
-    });
     if (this.canvas) {
       this.canvas.removeEventListener('webglcontextlost', this.lost);
     }
@@ -669,7 +745,9 @@ const KatAvatar = ({ context, dancing, loveSignal, activity, boredAfter, classNa
       aria-hidden={title ? undefined : true}
       onPointerEnter={e => e.pointerType === 'mouse' && setHover(true)}
       onPointerLeave={() => setHover(false)}
-      onPointerDown={e => {
+      onPointerUp={e => {
+        // A tap counts as the visitor's interaction (and lets sound play)
+        // only once the finger lifts, so react then.
         if (e.pointerType === 'mouse') {
           return;
         }
