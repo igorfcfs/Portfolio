@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
 import styled, { keyframes } from 'styled-components';
 
+import { canKatSpeak, subscribeKatSound } from '@utils/kat-sound';
 import stillImg from '@images/kat/kat-still.webp';
 import irisImg from '@images/kat/kat-iris.webp';
 import eyeMaskImg from '@images/kat/kat-eye-mask.webp';
@@ -32,6 +33,9 @@ import grinClip from '@images/kat/kat-grin.mp4';
 // - both: after `boredAfter` ms with no `activity` (or hover) she rolls
 //   her eyes.
 // - now and then, when nothing else is going on, she plays an idle clip.
+// - sound: the clips carry Kat's sounds. They play once the visitor has
+//   interacted with the page (a browser rule) and can be muted with
+//   KatSoundToggle; the choice is remembered (see utils/kat-sound.js).
 // - prefers-reduced-motion, no WebGL, or a browser that refuses to play
 //   (e.g. iOS Low Power Mode): she stays on the still image.
 // ---------------------------------------------------------------------------
@@ -135,6 +139,12 @@ class ClipPlayer {
     };
     canvas.addEventListener('webglcontextlost', this.lost);
     this.canvas = canvas;
+    // Muting takes effect at once; unmuting waits for the next clip.
+    this.unsubscribeSound = subscribeKatSound(() => {
+      Object.values(this.videos).forEach(v => {
+        v.muted = !canKatSpeak();
+      });
+    });
   }
 
   video(name) {
@@ -192,12 +202,30 @@ class ClipPlayer {
     } catch (e) {
       // not seekable yet; it starts at 0 anyway
     }
+    // The clips carry Kat's sounds. Browsers allow sound only after the
+    // visitor has interacted with the page, so try with sound and fall back
+    // to silent playback when refused.
+    v.volume = 1;
+    v.muted = !canKatSpeak();
     const p = v.play();
     if (p && p.catch) {
       p.catch(() => {
-        // autoplay refused (e.g. iOS Low Power Mode): stay on the still
-        if (this.current === name) {
+        if (this.current !== name) {
+          return;
+        }
+        if (v.muted) {
+          // autoplay refused altogether (e.g. iOS Low Power Mode): stay on the still
           this.finish();
+          return;
+        }
+        v.muted = true;
+        const again = v.play();
+        if (again && again.catch) {
+          again.catch(() => {
+            if (this.current === name) {
+              this.finish();
+            }
+          });
         }
       });
     }
@@ -263,6 +291,7 @@ class ClipPlayer {
         if (!this.shown) {
           this.shown = true;
           this.show(true);
+          this.root.dataset.katAudio = v.muted ? 'muted' : 'sound';
         }
       }
       // Fade back to the still just before the end, so the crossfade
@@ -291,6 +320,7 @@ class ClipPlayer {
     this.current = null;
     this.onEnd = null;
     this.show(false);
+    this.fadeOut(this.videos[name]);
     this.later(() => {
       if (!this.current) {
         cancelAnimationFrame(this.raf);
@@ -305,6 +335,22 @@ class ClipPlayer {
     }, FADE_MS + 40);
   }
 
+  // Lowers the clip's sound over the crossfade, so it never cuts off.
+  fadeOut(v) {
+    if (!v || v.muted) {
+      return;
+    }
+    const t0 = performance.now();
+    const step = () => {
+      const k = Math.min(1, (performance.now() - t0) / FADE_MS);
+      v.volume = 1 - k;
+      if (k < 1 && !v.paused && this.current === null) {
+        requestAnimationFrame(step);
+      }
+    };
+    step();
+  }
+
   halt() {
     cancelAnimationFrame(this.raf);
     Object.values(this.videos).forEach(v => v.pause());
@@ -313,6 +359,9 @@ class ClipPlayer {
   }
 
   destroy() {
+    if (this.unsubscribeSound) {
+      this.unsubscribeSound();
+    }
     this.halt();
     this.timers.forEach(clearTimeout);
     Object.values(this.videos).forEach(v => {
