@@ -265,7 +265,8 @@ const About = () => {
       return;
     }
 
-    sr.reveal(revealContainer.current, srConfig());
+    // Taller than four phone screens, so a quarter of it may never fit in one.
+    sr.reveal(revealContainer.current, srConfig(200, 0.05));
   }, []);
 
   const skills = [

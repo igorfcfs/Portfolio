@@ -6,6 +6,8 @@
  * The planet, the run cycle and the motion model (planet drag, runner chasing
  * the top of the planet, run cycle locked to his ground speed) are theirs,
  * rewritten here for plain three.js. The runner was restyled after Igor's photo.
+ * The planet can also be squeezed into a black hole and back; the runner leaps
+ * to the Moon meanwhile.
  */
 import {
   AmbientLight,
@@ -26,6 +28,8 @@ import {
 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import createBlackHole from './black-hole';
+import createMoon, { moonRadius } from './moon';
 
 const PLANET = 2.25; // planet scale, in world units
 const RUNNER = 0.8; // he is taller than in the original, so his face reads
@@ -34,6 +38,14 @@ const ROAM = 0.24; // rad/s of the planet when nobody touches it
 const REACH = 2.5; // from its centre to the highest thing on it
 const HEAD = 3.95; // and to the top of his head
 const STEP = 1 / 120;
+const EARTH = 6.371e6; // mean radius of the Earth, in meters
+const HORIZON = 8.87e-3; // 2GM/c² for the mass of the Earth, in meters
+const SQUEEZE = 2.3; // seconds until only the hole is left
+const COLLAPSE = 3.8; // and until its disk has opened
+const TILT = 0.17; // how far above the disk the viewer is, in radians
+const ROLL = 0.12;
+const MOON = 0.62; // its radius, in world units
+const LANDING = new Vector3(-1.2, 1.42, 2.6); // where it stops, in front of the planet
 const UP = new Vector3(0, 1, 0);
 const { clamp, damp, smoothstep } = MathUtils;
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -185,7 +197,7 @@ const disposeModel = root =>
     });
   });
 
-const createGlobeScene = async (canvas, { base, lite, reducedMotion }) => {
+const createGlobeScene = async (canvas, { base, lite, reducedMotion, onRadius }) => {
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const [world, courier, ground] = await Promise.all([
     loader.loadAsync(`${base}/world.glb`),
@@ -205,7 +217,7 @@ const createGlobeScene = async (canvas, { base, lite, reducedMotion }) => {
     powerPreference: lite ? 'low-power' : 'high-performance',
   });
   const maxRatio = Math.min(window.devicePixelRatio || 1, lite ? 1.25 : 2);
-  const minRatio = Math.min(maxRatio, 0.75);
+  const minRatio = Math.min(maxRatio, 1); // below that it looks blurry
   let ratio = maxRatio;
   renderer.setPixelRatio(ratio);
 
@@ -217,7 +229,11 @@ const createGlobeScene = async (canvas, { base, lite, reducedMotion }) => {
   sun.position.set(-3, 5, 5);
   const rim = new DirectionalLight(0xc5deff, 1.8);
   rim.position.set(3, 2, -2);
-  scene.add(sun, rim);
+  // The light of the disk on him and on the Moon. Always there, so that no
+  // material has to be built again when it comes on.
+  const glow = new DirectionalLight(0xff9a4d, 0);
+  glow.position.set(3, -3.4, 1.5);
+  scene.add(sun, rim, glow);
 
   const stage = new Group();
   const planet = new Group();
@@ -232,10 +248,12 @@ const createGlobeScene = async (canvas, { base, lite, reducedMotion }) => {
 
   planet.scale.setScalar(PLANET);
   planet.add(world.scene);
+  const surfaces = [];
   world.scene.traverse(node => {
     if (node.isMesh) {
       const { material } = node;
       material.side = FrontSide;
+      surfaces.push({ material, color: material.color.clone() });
       material.metalness = 0;
       material.roughness = 0.86;
       if (material.normalScale) {
@@ -246,6 +264,12 @@ const createGlobeScene = async (canvas, { base, lite, reducedMotion }) => {
       }
     }
   });
+
+  const hole = createBlackHole();
+  stage.add(hole.mesh);
+  const moon = createMoon();
+  moon.mesh.scale.setScalar(MOON);
+  stage.add(moon.mesh);
 
   const model = courier.scene;
   lean.scale.setScalar(RUNNER);
@@ -273,6 +297,7 @@ const createGlobeScene = async (canvas, { base, lite, reducedMotion }) => {
   const velocity = new Vector3();
   const pull = new Vector3();
   const normal = new Vector3(0, 1, 0);
+  const perch = new Vector3();
   const local = new Vector3();
   here.applyQuaternion(inverse.copy(orientation).invert());
 
@@ -293,6 +318,47 @@ const createGlobeScene = async (canvas, { base, lite, reducedMotion }) => {
   let disposed = false;
   let running = false;
   let reduced = reducedMotion;
+  let paused = false;
+  let collapsing = false;
+  let collapse = 0; // seconds into the collapse; it runs backwards to undo it
+  let zoom = 1;
+
+  // The planet shrinks faster and faster, goes dark as light loses energy
+  // climbing out, and leaves the hole behind, whose disk then opens.
+  const squeeze = dt => {
+    const end = collapsing ? COLLAPSE : 0;
+    const before = collapse;
+    if (reduced) {
+      collapse = end;
+    } else {
+      collapse = collapsing ? Math.min(end, collapse + dt) : Math.max(end, collapse - 1.6 * dt);
+    }
+    if (collapse !== before) {
+      const crushed = Math.min(collapse / SQUEEZE, 1) ** 3;
+      planet.visible = collapse < SQUEEZE;
+      planet.scale.setScalar(PLANET * (1 - 0.82 * crushed));
+      const light = 1 - smoothstep(collapse, SQUEEZE - 0.45, SQUEEZE - 0.1);
+      surfaces.forEach(({ material, color }) => material.color.copy(color).multiplyScalar(light));
+      hole.grow(
+        smoothstep(collapse, SQUEEZE - 0.4, SQUEEZE + 0.1),
+        smoothstep(collapse, SQUEEZE - 0.1, COLLAPSE),
+      );
+      glow.intensity = 2.6 * hole.uniforms.uDisk.value;
+      moon.mesh.visible = collapse > 0;
+      moon.mesh.position.copy(LANDING);
+      moon.mesh.position.x -= 4 * (1 - smoothstep(collapse, -0.5, 1.1));
+      onRadius(EARTH * (HORIZON / EARTH) ** crushed);
+    }
+    if (hole.mesh.visible) {
+      const { uTime, uTilt, uRoll } = hole.uniforms;
+      if (!paused && !reduced) {
+        uTime.value += dt;
+      }
+      const back = drag.active ? 0 : 0.9;
+      uTilt.value = clamp(damp(uTilt.value + pitch * 0.7 * dt, TILT, back, dt), 0.04, 1.3);
+      uRoll.value = clamp(damp(uRoll.value - yaw * 0.4 * dt, ROLL, back, dt), -0.8, 0.8);
+    }
+  };
 
   const step = dt => {
     sinceTouch += dt;
@@ -318,6 +384,10 @@ const createGlobeScene = async (canvas, { base, lite, reducedMotion }) => {
       orientation
         .premultiply(delta.setFromAxisAngle(spin.multiplyScalar(1 / speed), speed * dt))
         .normalize();
+      // The same speed under his feet, so the smaller Moon turns faster.
+      moon.mesh.quaternion
+        .premultiply(delta.setFromAxisAngle(spin, (speed * dt * PLANET) / MOON))
+        .normalize();
     }
 
     // He runs after the top of the planet, as if on a spring.
@@ -338,8 +408,17 @@ const createGlobeScene = async (canvas, { base, lite, reducedMotion }) => {
     activity = damp(activity, smoothstep(pace, 0.012, 0.06), 9, dt);
     planet.quaternion.copy(orientation);
     normal.copy(here).applyQuaternion(orientation);
+    const crushed = Math.min(collapse / SQUEEZE, 1) ** 3;
     radius = damp(radius, groundRadius(ground, here) * PLANET + 0.008, 25, dt);
-    runner.position.copy(normal).multiplyScalar(radius);
+    runner.position.copy(normal).multiplyScalar(radius * (1 - 0.82 * crushed));
+    // As the planet shrinks he leaps to the Moon, and back when it returns.
+    const leap = smoothstep(collapse, 0.45, 1.35);
+    if (leap > 0) {
+      local.copy(normal).applyQuaternion(inverse.copy(moon.mesh.quaternion).invert());
+      perch.copy(normal).multiplyScalar(MOON * moonRadius(local) + 0.008);
+      runner.position.lerp(perch.add(moon.mesh.position), leap);
+      runner.position.y += 1.2 * leap * (1 - leap);
+    }
     runner.quaternion.setFromUnitVectors(UP, normal);
     if (pace > 0.012) {
       local
@@ -380,6 +459,7 @@ const createGlobeScene = async (canvas, { base, lite, reducedMotion }) => {
     for (let i = 0; i < count; i++) {
       step(elapsed / count);
     }
+    squeeze(elapsed);
     animate(elapsed);
     renderer.render(scene, camera);
   };
@@ -396,10 +476,17 @@ const createGlobeScene = async (canvas, { base, lite, reducedMotion }) => {
     if (sample.time < 1) {
       return;
     }
-    if (sample.time / sample.frames > 1 / 48 && ratio > minRatio) {
-      ratio = Math.max(minRatio, ratio - 0.25);
-      renderer.setPixelRatio(ratio);
-      sample.skip = 20;
+    if (sample.time / sample.frames > 1 / 48) {
+      if (hole.mesh.visible && hole.uniforms.uRays.value > 1) {
+        hole.lighten();
+        sample.skip = 20;
+      } else if (ratio > minRatio) {
+        ratio = Math.max(minRatio, ratio - 0.25);
+        renderer.setPixelRatio(ratio);
+        hole.lighten(); // fewer pixels must not bring the extra rays back
+        hole.sharpen(zoom * ratio);
+        sample.skip = 20;
+      }
     }
     sample.time = 0;
     sample.frames = 0;
@@ -416,7 +503,16 @@ const createGlobeScene = async (canvas, { base, lite, reducedMotion }) => {
     }
     advance(clamp(elapsed, 0.001, 0.1));
     // Paused, or with reduced motion, stop drawing once it is all at rest.
-    const still = !drag.active && velocity.length() < 0.004 && Math.abs(turnSpeed) < 0.01;
+    const { uTilt, uRoll } = hole.uniforms;
+    const level =
+      !hole.mesh.visible ||
+      (Math.abs(uTilt.value - TILT) < 0.003 && Math.abs(uRoll.value - ROLL) < 0.003);
+    const still =
+      collapse === (collapsing ? COLLAPSE : 0) &&
+      level &&
+      !drag.active &&
+      velocity.length() < 0.004 &&
+      Math.abs(turnSpeed) < 0.01;
     const quiet = (reduced && !halted) || haltedFor > 5;
     settled = quiet && still && !greeting.weight ? settled + elapsed : 0;
     if (settled > 1.2) {
@@ -425,6 +521,11 @@ const createGlobeScene = async (canvas, { base, lite, reducedMotion }) => {
     }
     frame = requestAnimationFrame(loop);
   };
+
+  // Built ahead, without blocking, so that nothing stalls on the first press.
+  const built = Promise.all(
+    [hole, moon].map(({ mesh }) => renderer.compileAsync(mesh, camera, scene)),
+  );
 
   let wanted = false;
   const start = () => {
@@ -446,13 +547,14 @@ const createGlobeScene = async (canvas, { base, lite, reducedMotion }) => {
       running = false;
       cancelAnimationFrame(frame);
     },
-    // Returns how far from the top his head is, in pixels.
+    // Returns how far from the top his head is, in pixels, and how far he moves
+    // to the left and down when he is on the Moon.
     resize(width, height) {
       // The whole planet and the runner on it, with room for the buttons below
       // on narrow screens.
       const below = width < 520 ? 64 : 14;
       const above = width < 520 ? 60 : 14;
-      const zoom = Math.min(width / (2 * REACH + 0.2), (height - above - below) / (HEAD + REACH));
+      zoom = Math.min(width / (2 * REACH + 0.2), (height - above - below) / (HEAD + REACH));
       camera.right = width / zoom / 2;
       camera.left = -camera.right;
       camera.top = height / zoom / 2;
@@ -461,15 +563,30 @@ const createGlobeScene = async (canvas, { base, lite, reducedMotion }) => {
       stage.position.y = camera.bottom + below / zoom + REACH;
       renderer.setPixelRatio(ratio);
       renderer.setSize(width, height, false);
+      hole.sharpen(zoom * ratio);
       renderer.render(scene, camera);
       wake();
-      return height - below - (HEAD + REACH) * zoom;
+      return {
+        head: height - below - (HEAD + REACH) * zoom,
+        aside: -LANDING.x * zoom,
+        drop: (PLANET - LANDING.y - MOON) * zoom,
+      };
     },
     halt(value) {
       halted = value;
       if (!value) {
         sinceTouch = 10;
       }
+      wake();
+    },
+    pause(value) {
+      paused = value;
+      wake();
+    },
+    // Squeezes the planet into a black hole, or brings it back.
+    collapse(value) {
+      collapsing = value;
+      sample.skip = 20;
       wake();
     },
     // Waves again even if he was already standing still.
@@ -508,7 +625,12 @@ const createGlobeScene = async (canvas, { base, lite, reducedMotion }) => {
       mixer.stopAllAction();
       disposeModel(world.scene);
       disposeModel(model);
-      renderer.dispose();
+      // three keeps asking whether these are built, and fails if they are gone.
+      built.finally(() => {
+        hole.dispose();
+        moon.dispose();
+        renderer.dispose();
+      });
     },
   };
 };

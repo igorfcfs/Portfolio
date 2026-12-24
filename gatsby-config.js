@@ -55,8 +55,8 @@ module.exports = {
         display: 'standalone',
         icon: 'src/images/logo.png',
 
-        // Força a atualização do ícone caso mude
-        cache_busting_mode: 'none',
+        // Força a atualização do ícone caso mude (?v=hash no endereço)
+        cache_busting_mode: 'query',
       },
     },
 
