@@ -32,7 +32,8 @@ const CanvasContainer = styled.div`
   border-radius: 12px;
   overflow: hidden;
   cursor: grab;
-  touch-action: none;
+  /* Vertical swipes scroll the page; horizontal ones turn the globe. */
+  touch-action: pan-y;
 
   /* Faz o canvas aparecer suavemente */
   canvas {
@@ -157,10 +158,12 @@ const GlobeCanvas = ({ targetCoords }) => {
     api.start({ t: isGlobe ? 0 : 1 });
   }, [isGlobe, api]);
 
-  const bind = useDrag(({ offset: [x, y], down }) => {
+  const bind = useDrag(({ offset: [x, offsetY], down, event }) => {
     state.current.isDragging = down;
     if (state.current.isAnimating) return; 
 
+    // On touch screens a vertical move is a page scroll, so it must not tilt.
+    const y = event.pointerType === 'touch' ? 0 : offsetY;
     const sensitivity = 0.4;
     if (down) {
       const currentT = t.get();
@@ -286,8 +289,22 @@ const GlobeCanvas = ({ targetCoords }) => {
       animationFrameId = requestAnimationFrame(render);
     };
 
-    render();
-    return () => cancelAnimationFrame(animationFrameId);
+    // Draw only while the globe is on screen. A callback that was already queued
+    // can still arrive after cleanup, so it must not restart the loop.
+    let disposed = false;
+    const observer = new IntersectionObserver(entries => {
+      cancelAnimationFrame(animationFrameId);
+      if (!disposed && entries[entries.length - 1].isIntersecting) {
+        render();
+      }
+    });
+    observer.observe(canvas);
+
+    return () => {
+      disposed = true;
+      observer.disconnect();
+      cancelAnimationFrame(animationFrameId);
+    };
   }, [landData, t]);
 
   // Labels Traduzidas

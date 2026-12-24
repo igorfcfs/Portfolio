@@ -6,6 +6,7 @@
 
 const path = require('path');
 const _ = require('lodash');
+const webpack = require('webpack');
 
 // --- CORREÇÃO DO ERRO DE DATA AQUI ---
 // Isso define explicitamente os tipos do Frontmatter para evitar erros de inferência
@@ -183,6 +184,27 @@ exports.onCreateWebpackConfig = ({ stage, loaders, actions, getConfig }) => {
       },
     });
   }
+
+  // gatsby-plugin-intl bundles the @formatjs polyfills with the data of every
+  // locale in the world (~315 KB gzipped on every page). Every browser the site
+  // supports has Intl.PluralRules and Intl.RelativeTimeFormat built in, so they
+  // are left out.
+  actions.setWebpackConfig({
+    module: {
+      rules: [
+        {
+          test: /@formatjs[\\/]intl-(pluralrules|relativetimeformat)[\\/]/,
+          use: loaders.null(),
+        },
+      ],
+    },
+    plugins: [
+      new webpack.ContextReplacementPlugin(
+        /@formatjs[\\/]intl-(pluralrules|relativetimeformat)[\\/]locale-data/,
+        /^\.\/(en|pt|es|zh)(\.js)?$/
+      ),
+    ],
+  });
 
   actions.setWebpackConfig({
     resolve: {
