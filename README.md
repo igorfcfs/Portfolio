@@ -14,7 +14,7 @@ The layout and visual language started from Brittany Chiang's [v4](https://githu
 - **A single file controls every color on the site** — see [Color system](#color-system--how-to-change-the-theme-colors) below.
 - **Trilingual content** (English, Portuguese, Spanish) for both UI strings and long-form content (jobs, degrees, projects, blog posts).
 - **Content-driven sections** — jobs, academic degrees/certifications/courses, projects and blog posts are Markdown files under `content/`, not hardcoded JSX.
-- An **interactive 3D globe** (d3-geo + Canvas) plotting where the author studied, with a globe/flat-map morph animation.
+- An **interactive 3D planet** (three.js) in the Languages section: a 3D Igor runs on it and says hello in the chosen language. A second view brings the line-drawn world map (d3-geo + Canvas) that unrolls from a globe into a flat map. Ported from [Orbit Delivery Hero](https://21st.dev/@fadeichev2121/components/orbit-delivery-hero).
 - A full-page **animated particle background** that reacts to the mouse and to the active theme.
 - A blog ("**Pensieve**") with tag pages, syntax-highlighted code blocks, and RSS/sitemap generation.
 
@@ -103,7 +103,7 @@ Set up in `gatsby-node.js` → `onCreateWebpackConfig` (not in a jsconfig/tsconf
 
 - Styled-components throughout. Theme tokens (colors, spacing, breakpoints, mixins) are centralized in `src/styles/` — see the [Color system](#color-system--how-to-change-the-theme-colors) section below for how colors specifically work.
 - Site configuration (social links, nav links, scroll-reveal defaults) lives in `src/config.js` — update social/nav links there, not inline in components.
-- `scrollreveal` (wrapped by `src/utils/sr.js`) drives on-scroll section reveals; `animejs` and `react-spring` power the interactive background/globe. Both `scrollreveal` and `animejs` are null-loaded during SSR/build-html in `gatsby-node.js` since they're browser-only.
+- `scrollreveal` (wrapped by `src/utils/sr.js`) drives on-scroll section reveals; `animejs` powers the interactive background. Both `scrollreveal` and `animejs` are null-loaded during SSR/build-html in `gatsby-node.js` since they're browser-only.
 
 ## Adding a new social link (LinkedIn, ORCID, IEEE, etc.)
 
@@ -257,7 +257,7 @@ Tips for badge images:
 
 ## Adding a language course to the Languages carousel
 
-The "Languages" section (`src/components/sections/languages.js`) shows the interactive globe plus the three spoken languages, and below that a horizontal carousel of language-school courses (e.g. Cultura Inglesa, Instituto Miguel de Cervantes). This carousel reads from `content/academic/institutes/index.md`, following the same content-in-Markdown pattern as certifications — it's declared as a first-class `Institute` type in `gatsby-node.js` (`institutes: [Institute]`, with `image: File @fileByRelativePath`).
+The "Languages" section (`src/components/sections/languages.js`) shows the interactive planet plus the three spoken languages, and below that a horizontal carousel of language-school courses (e.g. Cultura Inglesa, Instituto Miguel de Cervantes). This carousel reads from `content/academic/institutes/index.md`, following the same content-in-Markdown pattern as certifications — it's declared as a first-class `Institute` type in `gatsby-node.js` (`institutes: [Institute]`, with `image: File @fileByRelativePath`).
 
 To add or edit an entry:
 
@@ -305,7 +305,7 @@ To add or edit an entry:
 
 ### Changing the accent color
 
-The accent (`--accent` — buttons, links, hover glows, the globe, the particle background, badges...) is controlled by exactly two lines in `palette.js`:
+The accent (`--accent` — buttons, links, hover glows, the particle background, badges...) is controlled by exactly two lines in `palette.js`:
 
 ```js
 const dark = {
@@ -367,7 +367,7 @@ module.exports = { palette, hexToRgb, alpha };
 A few structural things changed recently that are worth knowing if you're extending the site further:
 
 - The classic "flat color block behind a grayscale photo" effect (visible as a solid background color peeking out from behind the About photo, featured project screenshots, and academic/degree images) was removed. Images now show their natural colors, with a subtle border/glow that appears on hover instead.
-- The interactive globe (`src/components/globe.js`) sits on a **fixed dark backdrop** (`--canvas-bg`, which does not change between themes) with rounded corners, because its lines are drawn in a bright accent color that would be unreadable directly on the light theme's near-white background.
+- The interactive globe (`src/components/globe.js`) sits on a **fixed dark backdrop** (`--canvas-bg`, which does not change between themes) with rounded corners, because the planet floats in space in both themes.
 - The particle background (`src/components/sections/interactive-background.js`) reads its dot/line color from `palette.js` and lowers its opacity in the light theme, so it stays a subtle texture instead of a busy foreground element.
 
 ## License
