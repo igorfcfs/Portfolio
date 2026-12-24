@@ -89,8 +89,9 @@ const Stage = styled.div`
 
 const Bubble = styled.p`
   position: absolute;
-  top: calc(var(--head, 14px) + 6px + ${({ $onMoon }) => ($onMoon ? 'var(--drop, 0px)' : '0px')});
-  left: calc(50% + 48px - ${({ $onMoon }) => ($onMoon ? 'var(--aside, 0px)' : '0px')});
+  /* --leap goes from 0 to 1 as he leaps to the Moon. */
+  top: calc(var(--head, 14px) + 6px + var(--leap, 0) * var(--drop, 0px));
+  left: calc(50% + 48px - var(--leap, 0) * var(--aside, 0px));
   margin: 0;
   padding: 10px 16px;
   border-radius: 16px 16px 16px 4px;
@@ -247,6 +248,7 @@ const Globe = ({ language }) => {
           base: withPrefix('/globe'),
           lite: isLiteDevice(),
           reducedMotion: reducedRef.current,
+          onLeap: leap => stage.style.setProperty('--leap', leap.toFixed(3)),
           onRadius: meters => {
             radius.current = formatRadius(meters, intl.locale);
             if (radiusRef.current) {
@@ -292,6 +294,7 @@ const Globe = ({ language }) => {
       event.preventDefault();
       setReady(false);
       setCollapsed(false);
+      stage.style.removeProperty('--leap');
       if (scene) {
         scene.dispose();
         scene = null;
@@ -416,12 +419,7 @@ const Globe = ({ language }) => {
     >
       <img src={withPrefix('/globe/poster.webp')} alt="" loading="lazy" draggable="false" />
       <canvas ref={canvasRef} aria-hidden="true" />
-      <Bubble
-        $shown={ready && shown}
-        $onMoon={collapsed}
-        aria-hidden="true"
-        lang={greeting ? greeting.id : undefined}
-      >
+      <Bubble $shown={ready && shown} aria-hidden="true" lang={greeting ? greeting.id : undefined}>
         {greeting && greeting.hello}
       </Bubble>
       {view === 'planet' && ready && (

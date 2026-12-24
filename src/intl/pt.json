@@ -179,5 +179,10 @@
   "a11y_voice_in_use": "Falando com: {name}.",
   "a11y_voice_no_female": "Não identifiquei uma voz feminina neste idioma neste navegador, então quem fala é {name}.",
   "a11y_voice_no_male": "Não identifiquei uma voz masculina neste idioma neste navegador, então quem fala é {name}.",
-  "a11y_voice_sample": "Assim soa a audiodescrição."
+  "a11y_voice_sample": "Assim soa a audiodescrição.",
+  "lost_page": "Página não encontrada",
+  "lost_title": "Esta página cruzou o horizonte de eventos",
+  "lost_text": "Erro 404: de lá nem a luz volta. Você ainda consegue.",
+  "lost_home": "Voltar ao início",
+  "a11y_visual_lost": "O número 404 em um céu escuro. O zero é um buraco negro, com um disco de luz em volta que se inclina quando o mouse se move."
 }

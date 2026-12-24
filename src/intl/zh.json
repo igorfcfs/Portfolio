@@ -179,5 +179,10 @@
   "a11y_voice_in_use": "当前声音：{name}。",
   "a11y_voice_no_female": "在此浏览器中未找到该语言可识别的女声，因此由 {name} 朗读。",
   "a11y_voice_no_male": "在此浏览器中未找到该语言可识别的男声，因此由 {name} 朗读。",
-  "a11y_voice_sample": "这就是语音描述的声音。"
+  "a11y_voice_sample": "这就是语音描述的声音。",
+  "lost_page": "页面未找到",
+  "lost_title": "这个页面越过了事件视界",
+  "lost_text": "错误 404：连光也无法从那里返回，但你还可以。",
+  "lost_home": "返回首页",
+  "a11y_visual_lost": "漆黑的天空中显示数字 404。中间的 0 是一个黑洞，周围环绕着光盘，会随鼠标移动而倾斜。"
 }

@@ -179,5 +179,10 @@
   "a11y_voice_in_use": "Speaking with: {name}.",
   "a11y_voice_no_female": "I couldn't identify a female voice in this language in this browser, so {name} speaks instead.",
   "a11y_voice_no_male": "I couldn't identify a male voice in this language in this browser, so {name} speaks instead.",
-  "a11y_voice_sample": "This is how the audio description sounds."
+  "a11y_voice_sample": "This is how the audio description sounds.",
+  "lost_page": "Page not found",
+  "lost_title": "This page crossed the event horizon",
+  "lost_text": "Error 404: not even light comes back from there. You still can.",
+  "lost_home": "Back to the start",
+  "a11y_visual_lost": "The number 404 in a dark sky. The zero is a black hole with a disk of light around it, which tilts as the mouse moves."
 }

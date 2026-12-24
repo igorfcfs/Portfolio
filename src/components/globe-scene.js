@@ -50,6 +50,9 @@ const UP = new Vector3(0, 1, 0);
 const { clamp, damp, smoothstep } = MathUtils;
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 
+// How far he is from the planet (0) to the Moon (1).
+const leapAt = collapse => smoothstep(collapse, 0.45, 1.35);
+
 // Height of the ground (hills, clouds) in a direction, from a precomputed map.
 const groundRadius = ({ width, height, radii }, { x, y, z }) => {
   const u = ((((Math.atan2(x, z) / (2 * Math.PI)) % 1) + 1) % 1) * width;
@@ -197,7 +200,7 @@ const disposeModel = root =>
     });
   });
 
-const createGlobeScene = async (canvas, { base, lite, reducedMotion, onRadius }) => {
+const createGlobeScene = async (canvas, { base, lite, reducedMotion, onRadius, onLeap }) => {
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const [world, courier, ground] = await Promise.all([
     loader.loadAsync(`${base}/world.glb`),
@@ -347,6 +350,7 @@ const createGlobeScene = async (canvas, { base, lite, reducedMotion, onRadius })
       moon.mesh.visible = collapse > 0;
       moon.mesh.position.copy(LANDING);
       moon.mesh.position.x -= 4 * (1 - smoothstep(collapse, -0.5, 1.1));
+      onLeap(leapAt(collapse));
       onRadius(EARTH * (HORIZON / EARTH) ** crushed);
     }
     if (hole.mesh.visible) {
@@ -412,7 +416,7 @@ const createGlobeScene = async (canvas, { base, lite, reducedMotion, onRadius })
     radius = damp(radius, groundRadius(ground, here) * PLANET + 0.008, 25, dt);
     runner.position.copy(normal).multiplyScalar(radius * (1 - 0.82 * crushed));
     // As the planet shrinks he leaps to the Moon, and back when it returns.
-    const leap = smoothstep(collapse, 0.45, 1.35);
+    const leap = leapAt(collapse);
     if (leap > 0) {
       local.copy(normal).applyQuaternion(inverse.copy(moon.mesh.quaternion).invert());
       perch.copy(normal).multiplyScalar(MOON * moonRadius(local) + 0.008);

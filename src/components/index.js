@@ -21,3 +21,4 @@ export { default as Featured } from './sections/featured';
 export { default as Projects } from './sections/projects';
 export { default as Contact } from './sections/contact';
 export { default as ChatBot } from './chat-bot';
+export { default as LostInSpace } from './lost-in-space';
