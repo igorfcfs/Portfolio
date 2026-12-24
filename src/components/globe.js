@@ -1,342 +1,374 @@
-import React, { useEffect, useRef, useState } from 'react';
-import * as d3 from 'd3';
-import * as topojson from 'topojson-client';
-import styled, { keyframes } from 'styled-components';
-import { useSpring } from 'react-spring';
-import { useDrag } from '@use-gesture/react';
+import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
+import PropTypes from 'prop-types';
+import { withPrefix } from 'gatsby';
 import { useIntl } from 'gatsby-plugin-intl';
-import { palette, alpha } from '@styles/palette';
+import styled from 'styled-components';
+import { usePrefersReducedMotion } from '@hooks';
+import { palette } from '@styles/palette';
+import { StageButton } from './stage-button';
 
-// The globe always sits on the fixed dark canvas backdrop (see --canvas-bg),
-// so its drawn colors come from the dark palette regardless of site theme.
-const GLOBE_ACCENT = palette.dark.accent;
+const WorldMap = lazy(() => import('./world-map'));
 
-const fadeIn = keyframes`
-  from { opacity: 0; }
-  to { opacity: 1; }
-`;
+/*
+ * Igor running around a little planet. The scene (three.js and the models) is
+ * only downloaded close to the section and only draws while it is on screen.
+ * Until then, and where WebGL is missing, a still picture stands in.
+ * A second view, loaded on demand, shows the real world as a map.
+ * Port of https://21st.dev/@fadeichev2121/components/orbit-delivery-hero
+ */
 
-const blink = keyframes`
-  0% { opacity: 1; }
-  50% { opacity: 0.5; }
-  100% { opacity: 1; }
-`;
+const GREETING_MS = 4200;
 
-const CanvasContainer = styled.div`
+const Stage = styled.div`
+  position: relative;
   width: 100%;
   height: 600px;
-  position: relative;
-  /* The globe's grid/borders are drawn in a fixed bright teal — they only
-     read against a dark backdrop, so this stays dark regardless of theme. */
-  background: var(--canvas-bg);
+  /* The planet floats in space, so this stays dark in both themes. */
+  background-color: var(--canvas-bg);
+  background-image: radial-gradient(1px 1px at 12% 18%, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 27% 7%, #cfe3ff, transparent),
+    radial-gradient(1px 1px at 38% 24%, #fff, transparent),
+    radial-gradient(1px 1px at 61% 5%, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 74% 27%, #fff, transparent),
+    radial-gradient(1px 1px at 88% 12%, #cfe3ff, transparent),
+    radial-gradient(1.5px 1.5px at 94% 33%, #fff, transparent),
+    radial-gradient(1px 1px at 5% 36%, #fff, transparent);
   border-radius: 12px;
   overflow: hidden;
   cursor: grab;
-  /* Vertical swipes scroll the page; horizontal ones turn the globe. */
+  /* Vertical swipes scroll the page; horizontal ones turn the planet. */
   touch-action: pan-y;
+  user-select: none;
 
-  /* Faz o canvas aparecer suavemente */
+  &:active {
+    cursor: grabbing;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  @media (max-width: 768px) {
+    height: 480px;
+  }
+
+  canvas,
+  img {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    transition: opacity 0.6s ease;
+  }
+
   canvas {
-    opacity: ${({ isLoaded }) => (isLoaded ? 1 : 0)};
-    transition: opacity 1s ease-in-out;
+    opacity: 0;
+  }
+
+  img {
+    object-fit: contain;
+    pointer-events: none;
+  }
+
+  /* Global styles blur images without alt text. */
+  && img {
+    filter: none;
+  }
+
+  &.is-ready canvas {
+    opacity: 1;
+  }
+
+  &.is-ready img {
+    opacity: 0;
   }
 `;
 
-const Loader = styled.div`
+const Bubble = styled.p`
   position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  font-family: var(--font-mono);
-  font-size: var(--fz-md);
-  color: var(--accent);
+  top: calc(var(--head, 14px) + 6px);
+  left: calc(50% + 48px);
+  margin: 0;
+  padding: 10px 16px;
+  border-radius: 16px 16px 16px 4px;
+  background: ${palette.dark.white};
+  color: ${palette.dark.navy};
+  font-size: var(--fz-lg);
+  font-weight: 600;
+  line-height: 1.2;
+  pointer-events: none;
+  opacity: ${({ $shown }) => ($shown ? 1 : 0)};
+  transform: ${({ $shown }) => ($shown ? 'none' : 'translateY(6px) scale(0.94)')};
+  transform-origin: bottom left;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+`;
+
+const PauseButton = styled(StageButton)`
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+`;
+
+const Views = styled.div`
+  position: absolute;
+  top: 16px;
+  left: 16px;
   display: flex;
-  align-items: center;
-  gap: 10px;
-  animation: ${blink} 1.5s infinite;
-  
-  &:before {
-    content: '> ';
-    color: var(--accent);
+
+  button:first-child {
+    border-radius: var(--border-radius) 0 0 var(--border-radius);
+  }
+
+  button:last-child {
+    border-left: 0;
+    border-radius: 0 var(--border-radius) var(--border-radius) 0;
   }
 `;
 
-const ButtonContainer = styled.div`
-  position: absolute;
-  bottom: 30px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 10;
-  display: flex;
-  gap: 15px;
-  animation: ${fadeIn} 0.5s ease-in;
-`;
+const isLiteDevice = () =>
+  window.matchMedia('(max-width: 768px)').matches ||
+  (navigator.hardwareConcurrency || 8) <= 4 ||
+  (navigator.deviceMemory || 8) <= 4;
 
-const ActionButton = styled.button`
-  ${({ theme }) => theme.mixins.button};
-  background: ${alpha(palette.dark.navy, 0.85)};
-  backdrop-filter: blur(5px);
-  padding: 12px 20px;
-  font-size: 13px;
-  border: 1px solid var(--accent);
-`;
-
-const MARKERS = [
-  { id: 'usp', name: 'USP', coords: [-46.730, -23.560] },
-  { id: 'ita', name: 'ITA', coords: [-45.8746, -23.2126] },
-  { id: 'harvard', name: 'Harvard', coords: [-71.110, 42.374] },
-];
-
-// useDrag/useSpring touch browser-only APIs at call time (canvas, pointer
-// events), so the globe must not render during Gatsby's SSR/build-html pass —
-// mirrors the client-only gating robot-hero.js uses for its r3f Canvas.
-const Globe = ({ targetCoords }) => {
-  const [isClient, setIsClient] = useState(false);
-  useEffect(() => setIsClient(true), []);
-  if (!isClient) return null;
-  return <GlobeCanvas targetCoords={targetCoords} />;
-};
-
-const GlobeCanvas = ({ targetCoords }) => {
+const Globe = ({ language }) => {
   const intl = useIntl();
+  const reduced = usePrefersReducedMotion();
+  const stageRef = useRef(null);
   const canvasRef = useRef(null);
-  const [landData, setLandData] = useState(null);
-  const [isGlobe, setIsGlobe] = useState(true);
-  const simulationRef = useRef(null);
-  
-  const state = useRef({
-    rotation: [46.7, 23.5], 
-    isDragging: false,
-    isAnimating: false,
-    nodes: MARKERS.map(m => ({ ...m, x: 0, y: 0 }))
-  });
-
-  const [{ t }, api] = useSpring(() => ({ 
-    t: 0, 
-    config: { mass: 1, tension: 120, friction: 26 } 
-  }));
+  const sceneRef = useRef(null);
+  const pointer = useRef(null);
+  const reducedRef = useRef(reduced);
+  const syncRef = useRef(null);
+  const viewRef = useRef('planet');
+  const [view, setView] = useState('planet');
+  const [ready, setReady] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const [greeting, setGreeting] = useState(null);
+  const [shown, setShown] = useState(false);
 
   useEffect(() => {
-    // Carrega o JSON do mundo
-    fetch('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json')
-      .then(r => r.json())
-      .then(world => {
-        // Simula um delay pequeno se quiser testar o loader (remova em produção)
-        // setTimeout(() => {
-          setLandData(topojson.feature(world, world.objects.countries));
-        // }, 2000);
-      })
-      .catch(err => console.error("Erro ao carregar mapa:", err));
-  }, []);
-
-  // --- LÓGICA DE VOO ---
-  useEffect(() => {
-    if (targetCoords && !state.current.isDragging && landData) {
-      state.current.isAnimating = true;
-      const destRotation = [-targetCoords[0], -targetCoords[1]];
-      const interpolate = d3.interpolate(state.current.rotation, destRotation);
-      const duration = 1500;
-      const startTime = performance.now();
-
-      const animateStep = (now) => {
-        const elapsed = now - startTime;
-        const progress = Math.min(elapsed / duration, 1);
-        const ease = 1 - Math.pow(1 - progress, 3);
-        state.current.rotation = interpolate(ease);
-
-        if (progress < 1) {
-          requestAnimationFrame(animateStep);
-        } else {
-          state.current.isAnimating = false;
-        }
-      };
-      requestAnimationFrame(animateStep);
-    }
-  }, [targetCoords, landData]);
-
-  useEffect(() => {
-    api.start({ t: isGlobe ? 0 : 1 });
-  }, [isGlobe, api]);
-
-  const bind = useDrag(({ offset: [x, offsetY], down, event }) => {
-    state.current.isDragging = down;
-    if (state.current.isAnimating) return; 
-
-    // On touch screens a vertical move is a page scroll, so it must not tilt.
-    const y = event.pointerType === 'touch' ? 0 : offsetY;
-    const sensitivity = 0.4;
-    if (down) {
-      const currentT = t.get();
-      const lat = currentT < 0.5 ? Math.max(-89, Math.min(89, -y * sensitivity)) : -y * sensitivity;
-      state.current.rotation = [x * sensitivity + 46.7, lat + 23.5];
-    }
-  });
-
-  useEffect(() => {
-    if (!landData) return;
+    const stage = stageRef.current;
     const canvas = canvasRef.current;
-    const context = canvas.getContext('2d');
+    let scene = null;
+    let requested = false;
+    let disposed = false;
+    let visible = false;
 
-    if (!simulationRef.current) {
-      simulationRef.current = d3.forceSimulation(state.current.nodes)
-        .force("collide", d3.forceCollide().radius(22))
-        .force("charge", d3.forceManyBody().strength(-35))
-        .stop();
-    }
-
-    let animationFrameId;
-
-    const render = () => {
-      const width = canvas.offsetWidth;
-      const height = canvas.offsetHeight;
-      const dpr = window.devicePixelRatio || 2;
-      
-      if (canvas.width !== width * dpr) {
-        canvas.width = width * dpr;
-        canvas.height = height * dpr;
-        context.scale(dpr, dpr);
+    const sync = () => {
+      if (!scene) {
+        return;
       }
-      context.clearRect(0, 0, width, height);
-
-      const currentT = t.get();
-      
-      if (!state.current.isDragging && !state.current.isAnimating && currentT < 0.1) {
-        state.current.rotation[0] += 0.08;
-      }
-
-      const rawInterpolate = (lambda, phi) => {
-        const p0 = d3.geoOrthographicRaw(lambda, phi);
-        const p1 = d3.geoEquirectangularRaw(lambda, phi);
-        return [(1 - currentT) * p0[0] + currentT * p1[0], (1 - currentT) * p0[1] + currentT * p1[1]];
-      };
-
-      const scale = (1 - currentT) * (height / 2.3) + currentT * (height / 6.5);
-
-      const projection = d3.geoProjection(rawInterpolate)
-        .rotate(state.current.rotation)
-        .scale(scale)
-        .translate([width / 2, height / 2])
-        .preclip(d3.geoClipAntimeridian)
-        .precision(0.1);
-
-      if (currentT > 0.8) {
-        projection.clipExtent([[0, 0], [width, height]]);
+      if (visible && !document.hidden && viewRef.current === 'planet') {
+        scene.start();
       } else {
-        projection.clipExtent(null);
+        scene.stop();
       }
-
-      const path = d3.geoPath(projection, context);
-
-      // Grade
-      context.beginPath();
-      context.strokeStyle = alpha(GLOBE_ACCENT, 0.08);
-      path(d3.geoGraticule()());
-      context.stroke();
-
-      // Países
-      context.beginPath();
-      context.strokeStyle = alpha(GLOBE_ACCENT, 0.4 + (currentT * 0.6));
-      context.lineWidth = 1;
-      path(landData);
-      context.stroke();
-
-      // Nodes
-      state.current.nodes.forEach(node => {
-        const coords = projection(node.coords);
-        if (coords) {
-          node.targetX = coords[0];
-          node.targetY = coords[1];
-          const dist = Math.hypot(node.x - coords[0], node.y - coords[1]);
-          if (dist > 100) { node.x = coords[0]; node.y = coords[1]; }
-        }
-      });
-
-      const sim = simulationRef.current;
-      sim.force("x", d3.forceX(d => d.targetX).strength(0.2));
-      sim.force("y", d3.forceY(d => d.targetY).strength(0.2));
-      sim.alpha(1).tick();
-
-      state.current.nodes.forEach(node => {
-        const center = projection(node.coords);
-        if (!center) return;
-
-        const distance = d3.geoDistance(node.coords, [-state.current.rotation[0], -state.current.rotation[1]]);
-        const isVisible = currentT > 0.5 || distance < 1.57;
-
-        if (isVisible) {
-          context.beginPath();
-          context.moveTo(center[0], center[1]);
-          context.lineTo(node.x, node.y);
-          context.strokeStyle = alpha(GLOBE_ACCENT, 0.2);
-          context.stroke();
-
-          context.beginPath();
-          context.arc(center[0], center[1], 2, 0, 2 * Math.PI);
-          context.fillStyle = GLOBE_ACCENT;
-          context.fill();
-
-          context.fillStyle = alpha(palette.dark['dark-navy'], 0.85);
-          const textWidth = context.measureText(node.name).width;
-          context.fillRect(node.x - textWidth/2 - 6, node.y - 10, textWidth + 12, 20);
-
-          context.fillStyle = GLOBE_ACCENT;
-          context.font = '11px "SF Mono", "Fira Code", monospace';
-          context.textAlign = 'center';
-          context.fillText(node.name, node.x, node.y + 4);
-        }
-      });
-
-      animationFrameId = requestAnimationFrame(render);
+    };
+    syncRef.current = sync;
+    const resize = () => {
+      if (scene) {
+        const head = scene.resize(stage.clientWidth || 1, stage.clientHeight || 1);
+        stage.style.setProperty('--head', `${Math.round(head)}px`);
+      }
     };
 
-    // Draw only while the globe is on screen. A callback that was already queued
-    // can still arrive after cleanup, so it must not restart the loop.
-    let disposed = false;
-    const observer = new IntersectionObserver(entries => {
-      cancelAnimationFrame(animationFrameId);
-      if (!disposed && entries[entries.length - 1].isIntersecting) {
-        render();
+    const load = async () => {
+      requested = true;
+      try {
+        const { default: createGlobeScene } = await import('./globe-scene');
+        const created = await createGlobeScene(canvas, {
+          base: withPrefix('/globe'),
+          lite: isLiteDevice(),
+          reducedMotion: reducedRef.current,
+        });
+        if (disposed) {
+          created.dispose();
+          return;
+        }
+        scene = created;
+        scene.setReducedMotion(reducedRef.current);
+        sceneRef.current = scene;
+        resize();
+        sync();
+        setReady(true);
+      } catch (error) {
+        // No WebGL, or a file failed: the still picture stays.
+        console.warn('[globe] scene failed to load:', error && error.message);
       }
+    };
+
+    const near = new IntersectionObserver(
+      entries => {
+        if (entries[entries.length - 1].isIntersecting && !requested) {
+          load();
+          near.disconnect();
+        }
+      },
+      { rootMargin: '500px 0px' },
+    );
+    near.observe(stage);
+    const seen = new IntersectionObserver(entries => {
+      visible = entries[entries.length - 1].isIntersecting;
+      sync();
     });
-    observer.observe(canvas);
+    seen.observe(stage);
+    const sizes = new ResizeObserver(resize);
+    sizes.observe(stage);
+    document.addEventListener('visibilitychange', sync);
+    const onLost = event => {
+      event.preventDefault();
+      setReady(false);
+      if (scene) {
+        scene.dispose();
+        scene = null;
+        sceneRef.current = null;
+      }
+    };
+    canvas.addEventListener('webglcontextlost', onLost);
 
     return () => {
       disposed = true;
-      observer.disconnect();
-      cancelAnimationFrame(animationFrameId);
+      near.disconnect();
+      seen.disconnect();
+      sizes.disconnect();
+      document.removeEventListener('visibilitychange', sync);
+      canvas.removeEventListener('webglcontextlost', onLost);
+      if (scene) {
+        scene.dispose();
+      }
+      sceneRef.current = null;
     };
-  }, [landData, t]);
+  }, []);
 
-  // Labels Traduzidas
-  const labelUnroll = intl.formatMessage({ id: 'academic_languages_unroll' });
-  const labelForm = intl.formatMessage({ id: 'academic_languages_form' });
-  const labelReset = intl.formatMessage({ id: 'academic_languages_reset' });
-  const labelLoading = intl.formatMessage({ id: 'academic_languages_loading' });
+  useEffect(() => {
+    reducedRef.current = reduced;
+    if (sceneRef.current) {
+      sceneRef.current.setReducedMotion(reduced);
+    }
+  }, [reduced]);
+
+  // Only one of the two views draws at a time.
+  useEffect(() => {
+    viewRef.current = view;
+    syncRef.current();
+  }, [view]);
+
+  // Picking a language makes him stop and say hello in it.
+  useEffect(() => {
+    if (!ready || !language) {
+      return undefined;
+    }
+    setGreeting(language);
+    setShown(true);
+    if (sceneRef.current) {
+      sceneRef.current.halt(true);
+      sceneRef.current.wave();
+    }
+    const timer = setTimeout(() => setShown(false), GREETING_MS);
+    return () => clearTimeout(timer);
+  }, [language, ready]);
+
+  useEffect(() => {
+    if (sceneRef.current) {
+      sceneRef.current.halt(paused || shown);
+    }
+  }, [paused, shown]);
+
+  const onPointerDown = event => {
+    if (
+      view !== 'planet' ||
+      !sceneRef.current ||
+      event.button !== 0 ||
+      event.target.closest('button')
+    ) {
+      return;
+    }
+    event.currentTarget.setPointerCapture(event.pointerId);
+    pointer.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
+    sceneRef.current.grab();
+  };
+  const onPointerMove = event => {
+    const from = pointer.current;
+    if (!from || from.id !== event.pointerId || !sceneRef.current) {
+      return;
+    }
+    const k = 2.6 / event.currentTarget.clientWidth;
+    // On touch screens a vertical move is a page scroll, so it must not tilt.
+    const dy = event.pointerType === 'touch' ? 0 : event.clientY - from.y;
+    sceneRef.current.turn((event.clientX - from.x) * k, dy * k * 0.7);
+    from.x = event.clientX;
+    from.y = event.clientY;
+  };
+  const onPointerEnd = event => {
+    if (pointer.current && pointer.current.id === event.pointerId) {
+      pointer.current = null;
+      if (sceneRef.current) {
+        sceneRef.current.release();
+      }
+    }
+  };
+  const onKeyDown = event => {
+    const direction = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+    if (direction && sceneRef.current && event.target === event.currentTarget) {
+      event.preventDefault();
+      sceneRef.current.nudge(direction);
+    }
+  };
 
   return (
-    <CanvasContainer {...bind()} isLoaded={!!landData}>
-      {/* LOADER: Só aparece se landData for null */}
-      {!landData && (
-        <Loader>
-          {labelLoading}
-        </Loader>
+    <Stage
+      ref={stageRef}
+      className={ready ? 'is-ready' : ''}
+      role="group"
+      tabIndex={view === 'planet' ? 0 : undefined}
+      aria-label={intl.formatMessage({ id: 'academic_languages_globe' })}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerEnd}
+      onPointerCancel={onPointerEnd}
+      onKeyDown={onKeyDown}
+    >
+      <img src={withPrefix('/globe/poster.webp')} alt="" loading="lazy" draggable="false" />
+      <canvas ref={canvasRef} aria-hidden="true" />
+      <Bubble $shown={ready && shown} aria-hidden="true" lang={greeting ? greeting.id : undefined}>
+        {greeting && greeting.hello}
+      </Bubble>
+      {view === 'planet' && ready && !reduced && (
+        <PauseButton type="button" onClick={() => setPaused(!paused)}>
+          {intl.formatMessage({
+            id: paused ? 'academic_languages_resume' : 'academic_languages_pause',
+          })}
+        </PauseButton>
       )}
-
-      <canvas ref={canvasRef} style={{ width: '100%', height: '100%' }} />
-      
-      {/* BOTÕES: Só aparecem quando o globo carregar */}
-      {landData && (
-        <ButtonContainer>
-          <ActionButton onClick={() => setIsGlobe(!isGlobe)}>
-            {isGlobe ? labelUnroll : labelForm}
-          </ActionButton>
-          <ActionButton onClick={() => { state.current.rotation = [46.7, 23.5]; setIsGlobe(true); }}>
-            {labelReset}
-          </ActionButton>
-        </ButtonContainer>
+      {view === 'map' && (
+        <Suspense fallback={null}>
+          <WorldMap coords={language ? language.coords : undefined} reduced={reduced} />
+        </Suspense>
       )}
-    </CanvasContainer>
+      <Views>
+        {['planet', 'map'].map(id => (
+          <StageButton
+            key={id}
+            type="button"
+            aria-pressed={view === id}
+            onClick={() => setView(id)}
+          >
+            {intl.formatMessage({ id: `academic_languages_view_${id}` })}
+          </StageButton>
+        ))}
+      </Views>
+    </Stage>
   );
+};
+
+Globe.propTypes = {
+  language: PropTypes.shape({
+    id: PropTypes.string,
+    hello: PropTypes.string,
+    coords: PropTypes.arrayOf(PropTypes.number),
+  }),
 };
 
 export default Globe;

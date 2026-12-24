@@ -363,6 +363,7 @@ const Languages = () => {
   const prefersReducedMotion = usePrefersReducedMotion();
   const trackRef = useRef(null);
   const [activeId, setActiveId] = useState('pt');
+  const [greeting, setGreeting] = useState(null);
 
   const institutes = data.institutesData?.frontmatter?.institutes || [];
   const dateLocale = intl.locale === 'pt' ? 'pt-BR' : 'en-US';
@@ -400,6 +401,7 @@ const Languages = () => {
       name: portuguese,
       level: portugueseLevel,
       code: 'br',
+      hello: 'Olá!',
       coords: [-46.6, -23.5], // São Paulo
     },
     { 
@@ -407,6 +409,7 @@ const Languages = () => {
       name: english,
       level: englishLevel,
       code: 'us',
+      hello: 'Hello!',
       coords: [-71.0, 42.3], // Boston/Harvard
       certification: withPrefix('/Cambridge - StatementOfResult.pdf')
     },
@@ -415,6 +418,7 @@ const Languages = () => {
       name: spanish,
       level: spanishLevel,
       code: 'es',
+      hello: '¡Hola!',
       coords: [-3.7, 40.4], // Madrid
     },
     // { 
@@ -422,6 +426,7 @@ const Languages = () => {
     //   name: chinese,
     //   level: chineseLevel,
     //   code: 'cn',
+    //   hello: '你好！',
     //   coords: [116.4, 39.9] // Pequim
     // },
     // { 
@@ -429,12 +434,16 @@ const Languages = () => {
     //   name: france,
     //   level: franceLevel,
     //   code: 'fr',
+    //   hello: 'Salut !',
     //   coords: [2.3, 48.8] // Paris
     // },
   ];
 
-  // Encontra o objeto da língua ativa para passar as coordenadas
-  const activeLang = LANGUAGES.find(lang => lang.id === activeId);
+  // Um objeto novo a cada clique, para ele cumprimentar de novo no mesmo idioma
+  const pickLanguage = ({ id, hello, coords }) => {
+    setActiveId(id);
+    setGreeting({ id, hello, coords });
+  };
 
   return (
     <StyledLanguagesSection id="languages">
@@ -443,9 +452,9 @@ const Languages = () => {
       </StyledHeader>
 
       <ContentGrid>
-        {/* O Globo fica na esquerda e recebe as coordenadas alvo */}
-        <div style={{ width: '100%', minHeight: '500px' }}>
-          <Globe targetCoords={activeLang ? activeLang.coords : null} />
+        {/* O globo fica na esquerda: cumprimenta no idioma escolhido ou, no mapa, voa até lá */}
+        <div style={{ width: '100%' }}>
+          <Globe language={greeting} />
         </div>
 
         {/* Lista de Idiomas na direita */}
@@ -454,7 +463,7 @@ const Languages = () => {
             <LanguageCard 
               key={lang.id} 
               isActive={activeId === lang.id}
-              onClick={() => setActiveId(lang.id)}
+              onClick={() => pickLanguage(lang)}
             >
               <img 
                 className="flag"
