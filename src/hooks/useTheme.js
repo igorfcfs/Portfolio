@@ -10,12 +10,12 @@ const useTheme = () => {
   }, []);
 
   const toggleTheme = useCallback(() => {
-    setTheme(prevTheme => {
-      const nextTheme = prevTheme === 'light' ? 'dark' : 'light';
-      document.documentElement.setAttribute('data-theme', nextTheme);
-      window.localStorage.setItem(STORAGE_KEY, nextTheme);
-      return nextTheme;
-    });
+    // The page is the source of truth: more than one toggle can be mounted.
+    const root = document.documentElement;
+    const nextTheme = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+    root.setAttribute('data-theme', nextTheme);
+    window.localStorage.setItem(STORAGE_KEY, nextTheme);
+    setTheme(nextTheme);
   }, []);
 
   return [theme, toggleTheme];

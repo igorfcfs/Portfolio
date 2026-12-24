@@ -4,6 +4,7 @@ import styled from 'styled-components';
 import { useIntl } from 'gatsby-plugin-intl';
 import { useTheme } from '@hooks';
 import { IconMoon, IconSun } from '@components/icons';
+import strikeLightning from '@utils/lightning';
 
 const StyledToggle = styled.button`
   ${({ theme }) => theme.mixins.flexCenter};
@@ -41,14 +42,25 @@ const ThemeToggle = ({ className, style }) => {
     id: isLight ? 'theme_toggle_to_dark' : 'theme_toggle_to_light',
   });
 
+  // Night falls with a lightning bolt that comes out of the button.
+  const handleClick = event => {
+    // Read from the page: the header and the menu each have their own toggle.
+    if (document.documentElement.getAttribute('data-theme') === 'light') {
+      const rect = event.currentTarget.getBoundingClientRect();
+      strikeLightning(rect.left + rect.width / 2, rect.top + rect.height / 2);
+    }
+    toggleTheme();
+  };
+
   return (
     <StyledToggle
       className={className}
       style={style}
       type="button"
-      onClick={toggleTheme}
+      onClick={handleClick}
       aria-label={label}
-      title={label}>
+      title={label}
+    >
       {isLight ? <IconMoon /> : <IconSun />}
     </StyledToggle>
   );

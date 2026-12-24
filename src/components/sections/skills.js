@@ -1,8 +1,24 @@
-import React from 'react';
+import React, { useState } from 'react';
 import styled, { keyframes } from 'styled-components';
+import { useIntl } from 'gatsby-plugin-intl';
+import SkillsCloud from '../skills-cloud';
 
 // --- IMPORTANDO ÍCONES (Baseado no currículo atualizado) ---
-import { FaJava, FaNodeJs, FaPython, FaReact, FaDocker, FaGitAlt, FaGithub, FaHtml5, FaCss3Alt, FaLinux, FaDna } from 'react-icons/fa';
+import {
+  FaJava,
+  FaNodeJs,
+  FaPython,
+  FaReact,
+  FaDocker,
+  FaGitAlt,
+  FaGithub,
+  FaHtml5,
+  FaCss3Alt,
+  FaLinux,
+  FaDna,
+  FaCloud,
+  FaStream,
+} from 'react-icons/fa';
 import {
   SiSpringboot,
   SiHibernate,
@@ -90,19 +106,13 @@ const SkillsContainer = styled.div`
   left: 50%;
   transform: translateX(-50%);
 
-  margin-top: 60px;
+  margin-top: 20px;
   margin-bottom: 20px;
 
   background: var(--surface-tint);
   padding: 30px 0;
 
-  mask-image: linear-gradient(
-    to right,
-    transparent,
-    black 10%,
-    black 90%,
-    transparent
-  );
+  mask-image: linear-gradient(to right, transparent, black 10%, black 90%, transparent);
 
   @media (prefers-reduced-motion: reduce) {
     mask-image: none;
@@ -114,7 +124,7 @@ const ScrollTrack = styled.div`
   gap: 24px;
   width: max-content;
   animation: ${scroll} 60s linear infinite; /* Roda constante */
-  
+
   /* O segredo: NÃO pausar no hover, apenas desacelerar um pouco se quiser (opcional) */
   /* &:hover { animation-play-state: paused; } <--- REMOVIDO */
 
@@ -139,16 +149,16 @@ const SkillCard = styled.div`
   backdrop-filter: blur(5px);
   border: 1px solid var(--glass-border);
   border-radius: 12px;
-  
+
   padding: 15px 30px;
   min-width: 160px;
   height: 80px;
-  
+
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 15px;
-  
+
   user-select: none; /* Impede seleção de texto */
   transition: all 0.3s ease;
   cursor: default;
@@ -160,7 +170,8 @@ const SkillCard = styled.div`
     box-shadow: 0 0 20px var(--accent-tint-20);
     transform: translateY(-5px) scale(1.05);
 
-    svg, span {
+    svg,
+    span {
       color: var(--accent);
       filter: drop-shadow(0 0 5px var(--accent-tint-50));
     }
@@ -183,7 +194,36 @@ const SkillCard = styled.div`
   }
 `;
 
-const Skills = () => (
+const ViewToggle = styled.button`
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 50px auto 0;
+  padding: 10px 18px;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: var(--fz-xs);
+  cursor: pointer;
+
+  svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  &:hover,
+  &:focus-visible {
+    background: var(--accent-tint);
+  }
+`;
+
+const CloudHolder = styled.div`
+  margin-top: 20px;
+`;
+
+const SkillsStrip = () => (
   <SkillsContainer>
     <ScrollTrack>
       {/* Bloco 1 */}
@@ -193,7 +233,7 @@ const Skills = () => (
           <span>{skill.name}</span>
         </SkillCard>
       ))}
-      
+
       {/* Bloco 2 (Duplicado para infinito) */}
       {SKILLS_DATA.map((skill, i) => (
         <SkillCard key={`dup-${i}`} aria-hidden="true">
@@ -204,5 +244,27 @@ const Skills = () => (
     </ScrollTrack>
   </SkillsContainer>
 );
+
+// The band of cards, or the same technologies compacted into a sphere.
+const Skills = () => {
+  const [isCloud, setIsCloud] = useState(false);
+  const intl = useIntl();
+
+  return (
+    <>
+      <ViewToggle type="button" onClick={() => setIsCloud(value => !value)}>
+        {isCloud ? <FaStream aria-hidden="true" /> : <FaCloud aria-hidden="true" />}
+        {intl.formatMessage({ id: isCloud ? 'skills_show_band' : 'skills_show_cloud' })}
+      </ViewToggle>
+      {isCloud ? (
+        <CloudHolder>
+          <SkillsCloud skills={SKILLS_DATA} />
+        </CloudHolder>
+      ) : (
+        <SkillsStrip />
+      )}
+    </>
+  );
+};
 
 export default Skills;

@@ -79,6 +79,9 @@
   "contact_button": "Diga Olá",
 
   "footer_rights": "Desenvolvido & Construído por Igor Fernando Casita",
+  "footer_inspiration": "Alguns efeitos foram inspirados em componentes do {link}",
+  "skills_show_cloud": "Ver como nuvem",
+  "skills_show_band": "Ver como faixa",
 
   "theme_toggle_to_light": "Ativar modo claro",
   "theme_toggle_to_dark": "Ativar modo escuro",
@@ -128,8 +131,8 @@
   "a11y_section": "Seção: {name}.",
   "a11y_language_changed": "Idioma alterado para português.",
   "a11y_image_of": "{title}, imagem {n} de {count}.",
-  "a11y_visual_hero": "Em telas grandes, um pequeno robô 3D branco com uma antena flutua ao lado da apresentação. Os olhos dele piscam e podem virar corações cor-de-rosa. Atrás de toda a página, um fundo escuro animado brilha suavemente.",
-  "a11y_visual_about": "Ao lado do texto, uma foto do Igor dentro de um anel luminoso. Abaixo, a bandeira do Brasil desenhada com zeros e uns que piscam, o símbolo do infinito colorido do espectro autista e o símbolo das altas habilidades: uma cabeça de perfil com o cérebro dividido em oito setores coloridos. Depois, o lema dele e uma faixa de cartões de tecnologias que desliza para o lado.",
+  "a11y_visual_hero": "Em telas grandes, um pequeno robô 3D branco com uma antena flutua ao lado da apresentação. Os olhos dele piscam e podem virar corações cor-de-rosa. Atrás de toda a página, um fundo escuro animado brilha suavemente. O nome se forma a partir de partículas coloridas.",
+  "a11y_visual_about": "Ao lado do texto, uma foto do Igor dentro de um anel luminoso. Abaixo, a bandeira do Brasil desenhada com zeros e uns que piscam, o símbolo do infinito colorido do espectro autista e o símbolo das altas habilidades: uma cabeça de perfil com o cérebro dividido em oito setores coloridos. Depois, o lema dele e uma faixa de cartões de tecnologias que desliza para o lado. Um botão transforma a faixa em uma esfera de ícones que pode ser arrastada.",
   "a11y_visual_jobs": "Uma lista de empresas, cada uma com o logo ou as iniciais. A selecionada mostra o cargo, as datas e as atividades. Use as setas do teclado na lista para trocar de empresa.",
   "a11y_visual_education": "Uma linha do tempo acadêmica, com uma dupla hélice de DNA em 3D ao lado, que se preenche conforme você rola a página. Depois, cartões de certificações e cursos.",
   "a11y_visual_languages": "Um globo 3D que gira devagar e pode ser arrastado ou desenrolado em um mapa plano. Ele marca uma cidade para cada idioma: São Paulo para o português, Boston para o inglês e Madri para o espanhol. Abaixo, um carrossel de cartões de cursos de idiomas com botões de anterior e próximo.",

@@ -79,6 +79,9 @@
   "contact_button": "Say Hello",
 
   "footer_rights": "Designed & Built by Igor Fernando Casita",
+  "footer_inspiration": "Some effects were inspired by components from {link}",
+  "skills_show_cloud": "View as a cloud",
+  "skills_show_band": "View as a band",
 
   "theme_toggle_to_light": "Activate light mode",
   "theme_toggle_to_dark": "Activate dark mode",
@@ -128,8 +131,8 @@
   "a11y_section": "Section: {name}.",
   "a11y_language_changed": "Language changed to English.",
   "a11y_image_of": "{title}, image {n} of {count}.",
-  "a11y_visual_hero": "On large screens, a small white 3D robot with an antenna floats beside the introduction. Its eyes blink and can turn into pink hearts. Behind the whole page, a dark animated background glows softly.",
-  "a11y_visual_about": "Next to the text, a photo of Igor inside a glowing ring. Below it, the Brazilian flag drawn with flickering zeros and ones, the rainbow infinity symbol of the autism spectrum, and the high abilities symbol: a head in profile whose brain is split into eight coloured sectors. Then his motto, and a band of technology cards that slides sideways.",
+  "a11y_visual_hero": "On large screens, a small white 3D robot with an antenna floats beside the introduction. Its eyes blink and can turn into pink hearts. Behind the whole page, a dark animated background glows softly. The name gathers from coloured particles.",
+  "a11y_visual_about": "Next to the text, a photo of Igor inside a glowing ring. Below it, the Brazilian flag drawn with flickering zeros and ones, the rainbow infinity symbol of the autism spectrum, and the high abilities symbol: a head in profile whose brain is split into eight coloured sectors. Then his motto, and a band of technology cards that slides sideways. A button turns the band into a sphere of icons that can be dragged.",
   "a11y_visual_jobs": "A list of companies, each with its logo or initials. The selected one shows its role, dates and tasks. Use the arrow keys on the list to change company.",
   "a11y_visual_education": "An academic timeline, with a 3D DNA double helix next to it that fills in as you scroll. Then cards with certifications and courses.",
   "a11y_visual_languages": "A 3D globe that turns slowly and can be dragged or unrolled into a flat map. It marks a city for each language: São Paulo for Portuguese, Boston for English and Madrid for Spanish. Below, a carousel of language course cards with previous and next buttons.",
