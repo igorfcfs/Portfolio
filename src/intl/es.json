@@ -29,6 +29,8 @@
   "about_p2_link": "Engineering Brasil (ENGDB)",
   "about_p2_end": "También enseño Biología del Desarrollo en el Cursinho Popular EACH, un curso preuniversitario gratuito organizado por estudiantes de la USP. Mi enfoque técnico es la Ingeniería de IA aplicada — agentes de IA y aplicaciones basadas en LLMs — al servicio de la salud.",
   "about_p3": "Estas son algunas tecnologías con las que he trabajado recientemente:",
+  "about_spider_toggle": "Araña lectora",
+  "about_spider_keywords": "medicina|médico|física|exploración espacial|filosofía|sistemas de información|salud|healthcare|salud digital|ciencia de datos|bioinformática|ingeniería de software|AHI|NASA Space Apps 2026|BioTech LIMS|autista|altas capacidades|ciencia|escalables|inclusivos|audiodescripción|CS50x|Harvard|Anthropic|Oracle|Cambridge|USP|C1|Full Stack|Engineering Brasil (ENGDB)|Ingeniería de IA|agentes de IA|LLMs|Java|Node.js|Python|React|Claude|Docker",
 
   "experience_heading": "Experiencia Profesional",
   "experience_subtitle": "Empresas y equipos con los que he tenido la oportunidad de construir software real.",
@@ -132,7 +134,7 @@
   "a11y_language_changed": "Idioma cambiado a español.",
   "a11y_image_of": "{title}, imagen {n} de {count}.",
   "a11y_visual_hero": "En pantallas grandes, un pequeño robot 3D blanco con una antena flota junto a la presentación. Sus ojos parpadean y pueden convertirse en corazones rosas. Detrás de toda la página, un fondo oscuro animado brilla suavemente. El nombre se forma a partir de partículas de colores.",
-  "a11y_visual_about": "Junto al texto, una foto de Igor dentro de un anillo luminoso. Debajo, la bandera de Brasil dibujada con ceros y unos que parpadean, el símbolo del infinito de colores del espectro autista y el símbolo de las altas capacidades: una cabeza de perfil con el cerebro dividido en ocho sectores de colores. Después, su lema y una franja de tarjetas de tecnologías que se desliza hacia un lado. Un botón convierte la franja en una esfera de iconos que se puede arrastrar.",
+  "a11y_visual_about": "Junto al texto, una foto de Igor dentro de un anillo luminoso. Debajo, la bandera de Brasil dibujada con ceros y unos que parpadean, el símbolo del infinito de colores del espectro autista y el símbolo de las altas capacidades: una cabeza de perfil con el cerebro dividido en ocho sectores de colores. Después, su lema y una franja de tarjetas de tecnologías que se desliza hacia un lado. Un botón convierte la franja en una esfera de iconos que se puede arrastrar. En computadoras, un botón suelta una pequeña araña robótica que sigue el ratón e ilumina las palabras clave del texto.",
   "a11y_visual_jobs": "Una lista de empresas, cada una con su logotipo o sus iniciales. La seleccionada muestra el puesto, las fechas y las tareas. Usa las flechas del teclado en la lista para cambiar de empresa.",
   "a11y_visual_education": "Una línea de tiempo académica, con una doble hélice de ADN en 3D al lado que se rellena a medida que te desplazas. Después, tarjetas de certificaciones y cursos.",
   "a11y_visual_languages": "Un globo 3D que gira despacio y se puede arrastrar o desenrollar en un mapa plano. Marca una ciudad para cada idioma: São Paulo para el portugués, Boston para el inglés y Madrid para el español. Debajo, un carrusel de tarjetas de cursos de idiomas con botones de anterior y siguiente.",

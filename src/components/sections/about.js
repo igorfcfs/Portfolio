@@ -10,6 +10,7 @@ import Skills from './skills';
 import AsciiFlag from '../ascii-flag';
 import AutismInfinity, { AUTISM_SPECTRUM_COLORS } from '../autism-infinity';
 import GiftednessSymbol from '../giftedness-symbol';
+import WordSpider from '../word-spider';
 
 const StyledAboutSection = styled.section`
   max-width: 900px;
@@ -25,6 +26,8 @@ const StyledAboutSection = styled.section`
   }
 `;
 const StyledText = styled.div`
+  position: relative; /* the spider's canvas covers it */
+
   /* Strengths and growth points: two short lists side by side. */
   .traits {
     display: grid;
@@ -286,6 +289,7 @@ const About = () => {
 
       <div className="inner">
         <StyledText>
+          <WordSpider />
           <div>
             <p>
               <FormattedMessage id="about_p1" />

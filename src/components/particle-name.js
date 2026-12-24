@@ -5,8 +5,9 @@ import { hexToRgb } from '@styles/palette';
 import { usePrefersReducedMotion } from '@hooks';
 
 /**
- * A heading whose letters gather from drifting particles, once, and then hand
- * over to the real text. Clicking it scatters and gathers the letters again.
+ * A heading whose letters gather from drifting particles and then hand over to
+ * the real text. Only when the visitor arrives: not on reload, on a language
+ * change or on coming back to the home page in the same tab.
  * The text is always in the DOM: the canvas is decoration on top of it, exists
  * only while the animation runs, and is skipped with reduced motion.
  * Idea from "Particle Title", https://21st.dev/@yingwuyi6l6/components/particle-title
@@ -16,8 +17,9 @@ import { usePrefersReducedMotion } from '@hooks';
 const PAD = 70; // room around the text for particles in flight
 const MAX_PARTICLES = 2600;
 const GATHER_MS = 1500;
-const SCATTER_MS = 500;
+
 const HANDOVER_MS = 250;
+const PLAYED_KEY = 'name-played';
 
 const StyledName = styled.h2`
   position: relative;
@@ -35,6 +37,24 @@ const StyledName = styled.h2`
     pointer-events: none;
   }
 `;
+
+// Storage can be blocked: then it plays once per page load.
+let playedNow = false;
+const hasPlayed = () => {
+  try {
+    return playedNow || window.sessionStorage.getItem(PLAYED_KEY) === '1';
+  } catch (e) {
+    return playedNow;
+  }
+};
+const markPlayed = () => {
+  playedNow = true;
+  try {
+    window.sessionStorage.setItem(PLAYED_KEY, '1');
+  } catch (e) {
+    // Nothing to do.
+  }
+};
 
 const easeOut = t => 1 - Math.pow(1 - t, 3);
 const clamp01 = v => Math.max(0, Math.min(1, v));
@@ -107,11 +127,10 @@ const ParticleName = ({ className, children }) => {
   const headingRef = useRef(null);
   const canvasRef = useRef(null);
   const stopRef = useRef(null);
-  const readyRef = useRef(false); // the first play has started
   const [forming, setForming] = useState(false);
   const prefersReducedMotion = usePrefersReducedMotion();
 
-  const play = useCallback(scatterFirst => {
+  const play = useCallback(() => {
     const el = headingRef.current;
     const canvas = canvasRef.current;
     if (!el || !canvas || stopRef.current) {
@@ -143,7 +162,7 @@ const ParticleName = ({ className, children }) => {
     });
 
     let frame = 0;
-    const start = performance.now() + (scatterFirst ? SCATTER_MS : 0);
+    const start = performance.now();
     const stop = () => {
       cancelAnimationFrame(frame);
       ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -158,10 +177,7 @@ const ParticleName = ({ className, children }) => {
       ctx.clearRect(0, 0, width, height);
       particles.forEach(p => {
         // 0 = scattered, 1 = in its letter.
-        const t =
-          elapsed < 0
-            ? 1 - easeOut(clamp01(1 + elapsed / SCATTER_MS))
-            : easeOut(clamp01((elapsed / GATHER_MS - p.delay) / (1 - 0.5)));
+        const t = easeOut(clamp01((elapsed / GATHER_MS - p.delay) / (1 - 0.5)));
         ctx.globalAlpha = 0.15 + 0.85 * t;
         ctx.fillStyle = p.color;
         ctx.fillRect(p.x + p.dx * (1 - t), p.y + p.dy * (1 - t), p.size, p.size);
@@ -181,7 +197,7 @@ const ParticleName = ({ className, children }) => {
   }, []);
 
   useEffect(() => {
-    if (prefersReducedMotion) {
+    if (prefersReducedMotion || hasPlayed()) {
       return undefined;
     }
     let cancelled = false;
@@ -189,9 +205,9 @@ const ParticleName = ({ className, children }) => {
     setForming(true);
     const begin = () => {
       if (!cancelled) {
-        readyRef.current = true;
+        markPlayed();
         setForming(false);
-        play(false);
+        play();
       }
     };
     // The particles are sampled from the text, so its font has to be loaded.
@@ -209,13 +225,7 @@ const ParticleName = ({ className, children }) => {
   }, [prefersReducedMotion, play]);
 
   return (
-    // The click only replays a decoration, so it has no keyboard equivalent.
-    // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions
-    <StyledName
-      ref={headingRef}
-      className={`${className || ''}${forming ? ' is-forming' : ''}`}
-      onClick={prefersReducedMotion ? undefined : () => readyRef.current && play(true)}
-    >
+    <StyledName ref={headingRef} className={`${className || ''}${forming ? ' is-forming' : ''}`}>
       {children}
       <canvas ref={canvasRef} width="0" height="0" aria-hidden="true" />
     </StyledName>
