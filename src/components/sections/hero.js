@@ -6,6 +6,7 @@ import { usePrefersReducedMotion } from '@hooks';
 // 1. Importar o componente de tradução
 import { FormattedMessage } from 'gatsby-plugin-intl';
 import RobotHero from '../robot-hero';
+import ParticleName from '../particle-name';
 
 const shine = keyframes`
   to { background-position: 300% center; }
@@ -152,9 +153,9 @@ const Hero = () => {
     </h1>
   );
   const two = (
-    <h2 className="big-heading">
+    <ParticleName className="big-heading">
       <FormattedMessage id="hero_name" defaultMessage="Igor Fernando Casita." />
-    </h2>
+    </ParticleName>
   );
   const three = (
     <h3 className="big-heading">

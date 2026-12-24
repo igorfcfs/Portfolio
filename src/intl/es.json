@@ -69,6 +69,9 @@
   "contact_button": "Saluda",
 
   "footer_rights": "Diseñado y Construido por Igor Fernando Casita",
+  "footer_inspiration": "Algunos efectos se inspiraron en componentes de {link}",
+  "skills_show_cloud": "Ver como nube",
+  "skills_show_band": "Ver como franja",
 
   "theme_toggle_to_light": "Activar modo claro",
   "theme_toggle_to_dark": "Activar modo oscuro",
@@ -128,8 +131,8 @@
   "a11y_section": "Sección: {name}.",
   "a11y_language_changed": "Idioma cambiado a español.",
   "a11y_image_of": "{title}, imagen {n} de {count}.",
-  "a11y_visual_hero": "En pantallas grandes, un pequeño robot 3D blanco con una antena flota junto a la presentación. Sus ojos parpadean y pueden convertirse en corazones rosas. Detrás de toda la página, un fondo oscuro animado brilla suavemente.",
-  "a11y_visual_about": "Junto al texto, una foto de Igor dentro de un anillo luminoso. Debajo, la bandera de Brasil dibujada con ceros y unos que parpadean, el símbolo del infinito de colores del espectro autista y el símbolo de las altas capacidades: una cabeza de perfil con el cerebro dividido en ocho sectores de colores. Después, su lema y una franja de tarjetas de tecnologías que se desliza hacia un lado.",
+  "a11y_visual_hero": "En pantallas grandes, un pequeño robot 3D blanco con una antena flota junto a la presentación. Sus ojos parpadean y pueden convertirse en corazones rosas. Detrás de toda la página, un fondo oscuro animado brilla suavemente. El nombre se forma a partir de partículas de colores.",
+  "a11y_visual_about": "Junto al texto, una foto de Igor dentro de un anillo luminoso. Debajo, la bandera de Brasil dibujada con ceros y unos que parpadean, el símbolo del infinito de colores del espectro autista y el símbolo de las altas capacidades: una cabeza de perfil con el cerebro dividido en ocho sectores de colores. Después, su lema y una franja de tarjetas de tecnologías que se desliza hacia un lado. Un botón convierte la franja en una esfera de iconos que se puede arrastrar.",
   "a11y_visual_jobs": "Una lista de empresas, cada una con su logotipo o sus iniciales. La seleccionada muestra el puesto, las fechas y las tareas. Usa las flechas del teclado en la lista para cambiar de empresa.",
   "a11y_visual_education": "Una línea de tiempo académica, con una doble hélice de ADN en 3D al lado que se rellena a medida que te desplazas. Después, tarjetas de certificaciones y cursos.",
   "a11y_visual_languages": "Un globo 3D que gira despacio y se puede arrastrar o desenrollar en un mapa plano. Marca una ciudad para cada idioma: São Paulo para el portugués, Boston para el inglés y Madrid para el español. Debajo, un carrusel de tarjetas de cursos de idiomas con botones de anterior y siguiente.",
