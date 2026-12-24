@@ -29,6 +29,8 @@
   "about_p2_link": "Engineering Brasil (ENGDB)",
   "about_p2_end": "I also teach Developmental Biology at Cursinho Popular EACH, a free university-prep course run by USP students. My technical focus is applied AI engineering — AI agents and LLM-based applications — put to work for health.",
   "about_p3": "Here are a few technologies I’ve been working with recently:",
+  "about_spider_toggle": "Reading spider",
+  "about_spider_keywords": "medicine|doctor|physics|space exploration|philosophy|information systems|health|healthcare|digital health|data science|bioinformatics|software engineering|AHI|NASA Space Apps 2026|BioTech LIMS|autistic|high abilities|science|scalable|inclusive|audio description|CS50x|Harvard|Anthropic|Oracle|Cambridge|USP|C1|Full Stack|Engineering Brasil (ENGDB)|AI engineering|AI agents|LLM|LLMs|Java|Node.js|Python|React|Claude|Docker",
 
   "experience_heading": "Professional Experience",
   "experience_subtitle": "Companies and teams I've had the opportunity to build real software for.",
@@ -132,7 +134,7 @@
   "a11y_language_changed": "Language changed to English.",
   "a11y_image_of": "{title}, image {n} of {count}.",
   "a11y_visual_hero": "On large screens, a small white 3D robot with an antenna floats beside the introduction. Its eyes blink and can turn into pink hearts. Behind the whole page, a dark animated background glows softly. The name gathers from coloured particles.",
-  "a11y_visual_about": "Next to the text, a photo of Igor inside a glowing ring. Below it, the Brazilian flag drawn with flickering zeros and ones, the rainbow infinity symbol of the autism spectrum, and the high abilities symbol: a head in profile whose brain is split into eight coloured sectors. Then his motto, and a band of technology cards that slides sideways. A button turns the band into a sphere of icons that can be dragged.",
+  "a11y_visual_about": "Next to the text, a photo of Igor inside a glowing ring. Below it, the Brazilian flag drawn with flickering zeros and ones, the rainbow infinity symbol of the autism spectrum, and the high abilities symbol: a head in profile whose brain is split into eight coloured sectors. Then his motto, and a band of technology cards that slides sideways. A button turns the band into a sphere of icons that can be dragged. On computers, a button releases a small robotic spider that follows the mouse and lights up the keywords of the text.",
   "a11y_visual_jobs": "A list of companies, each with its logo or initials. The selected one shows its role, dates and tasks. Use the arrow keys on the list to change company.",
   "a11y_visual_education": "An academic timeline, with a 3D DNA double helix next to it that fills in as you scroll. Then cards with certifications and courses.",
   "a11y_visual_languages": "A 3D globe that turns slowly and can be dragged or unrolled into a flat map. It marks a city for each language: São Paulo for Portuguese, Boston for English and Madrid for Spanish. Below, a carousel of language course cards with previous and next buttons.",
