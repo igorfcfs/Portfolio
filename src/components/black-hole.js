@@ -1,5 +1,5 @@
 /*
- * The black hole the planet turns into (Languages section).
+ * The black hole the planet turns into (Languages section), also on the 404 page.
  *
  * Every pixel follows its ray of light back through the curved space around a
  * black hole that does not spin (Schwarzschild), so the dark disk, the thin ring
@@ -147,9 +147,8 @@ void main() {
   sum /= float(uRays);
   // a soft glow around it, gone before the edge of the picture
   float far = length(vPlace);
-  sum.rgb += (1.0 - sum.a) * uDisk * vec3(1.0, 0.45, 0.16) * 0.16 * exp(-0.42 * far) * smoothstep(${SPAN.toFixed(
-    1,
-  )}, 5.0, far) * 4.0;
+  float fade = 1.0 - smoothstep(5.0, ${SPAN.toFixed(1)}, far);
+  sum.rgb += (1.0 - sum.a) * uDisk * vec3(1.0, 0.45, 0.16) * 0.64 * exp(-0.42 * far) * fade;
   vec3 color = pow(1.0 - exp(-1.25 * sum.rgb), vec3(0.8));
   fragColor = vec4(color, max(sum.a, max(color.r, max(color.g, color.b))));
 }

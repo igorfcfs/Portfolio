@@ -23,7 +23,7 @@ export const SECTION_IDS = [
 ];
 
 /** Section ids whose images or animations have an authored description. */
-const VISUAL_IDS = ['hero', 'about', 'jobs', 'education', 'languages', 'projects', 'contact'];
+const VISUAL_IDS = [...SECTION_IDS, 'lost'];
 
 export const pageSections = () =>
   typeof document === 'undefined'
