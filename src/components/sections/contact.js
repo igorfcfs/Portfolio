@@ -5,11 +5,21 @@ import sr from '@utils/sr';
 import { usePrefersReducedMotion } from '@hooks';
 // 1. Importar o componente
 import { FormattedMessage } from 'gatsby-plugin-intl';
+import GlassCube from '../glass-cube';
 
 const StyledContactSection = styled.section`
-  max-width: 600px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 40px;
+  align-items: center;
+  max-width: 1000px;
   margin: 0 auto 100px;
-  text-align: center;
+
+  @media (max-width: 900px) {
+    grid-template-columns: 1fr;
+    max-width: 600px;
+    text-align: center;
+  }
 
   @media (max-width: 768px) {
     margin: 0 auto 50px;
@@ -57,21 +67,25 @@ const Contact = () => {
 
   return (
     <StyledContactSection id="contact" ref={revealContainer}>
-      <h2 className="numbered-heading overline">
-        <FormattedMessage id="contact_overline" defaultMessage="What’s Next?" />
-      </h2>
+      <div>
+        <h2 className="numbered-heading overline">
+          <FormattedMessage id="contact_overline" defaultMessage="What’s Next?" />
+        </h2>
 
-      <h2 className="title">
-        <FormattedMessage id="contact_title" defaultMessage="Get In Touch" />
-      </h2>
+        <h2 className="title">
+          <FormattedMessage id="contact_title" defaultMessage="Get In Touch" />
+        </h2>
 
-      <p>
-        <FormattedMessage id="contact_description" />
-      </p>
+        <p>
+          <FormattedMessage id="contact_description" />
+        </p>
 
-      <a className="email-link" href={`mailto:${email}`}>
-        <FormattedMessage id="contact_button" defaultMessage="Say Hello" />
-      </a>
+        <a className="email-link" href={`mailto:${email}`}>
+          <FormattedMessage id="contact_button" defaultMessage="Say Hello" />
+        </a>
+      </div>
+
+      <GlassCube />
     </StyledContactSection>
   );
 };
