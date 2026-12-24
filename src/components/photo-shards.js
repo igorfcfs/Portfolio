@@ -15,6 +15,7 @@ import { usePrefersReducedMotion } from '@hooks';
 const MARGINS = [0.34, 0.3];
 const GLOW = [0.22, 0.74, 0.97]; // the site's blue
 const HINT_MS = 5000;
+const RADIUS = 12; // the photo's corners, in CSS pixels
 
 const Layer = styled.div`
   position: absolute;
@@ -145,7 +146,12 @@ const PhotoShards = () => {
     const resize = () => {
       if (sceneRef.current && layer.clientWidth) {
         const ratio = Math.min(window.devicePixelRatio || 1, 2);
-        sceneRef.current.resize(Math.round(layer.clientWidth * ratio), MARGINS, sparks);
+        sceneRef.current.resize(
+          Math.round(layer.clientWidth * ratio),
+          MARGINS,
+          RADIUS / layer.clientWidth,
+          sparks,
+        );
       }
     };
     const drop = () => {

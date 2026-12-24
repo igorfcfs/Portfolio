@@ -9,6 +9,7 @@ import { KEY_CODES } from '@utils';
 import sr from '@utils/sr';
 import { usePrefersReducedMotion } from '@hooks';
 import { Icon } from '@components/icons';
+import RobotBuddy from '../robot-buddy';
 import { FormattedMessage, useIntl } from 'gatsby-plugin-intl'; // <--- Adicione useIntl
 
 const StyledJobsSection = styled.section`
@@ -468,31 +469,34 @@ const Jobs = () => {
       </p>
 
       <div className="inner">
-        <StyledTabList role="tablist" aria-label="Job tabs" onKeyDown={e => onKeyDown(e)}>
-          {jobsData &&
-            jobsData.map(({ node }, i) => {
-              const { company, title, logo } = node.frontmatter;
-              return (
-                <StyledTabButton
-                  key={i}
-                  isActive={activeTabId === i}
-                  onClick={() => setActiveTabId(i)}
-                  ref={el => (tabs.current[i] = el)}
-                  id={`tab-${i}`}
-                  role="tab"
-                  tabIndex={activeTabId === i ? '0' : '-1'}
-                  aria-selected={activeTabId === i ? true : false}
-                  aria-controls={`panel-${i}`}>
-                  <CompanyLogo logo={logo} company={company} size={40} />
-                  <span className="tab-text">
-                    <span className="tab-company">{company}</span>
-                    <span className="tab-role">{title}</span>
-                  </span>
-                </StyledTabButton>
-              );
-            })}
-          <StyledHighlight activeTabId={activeTabId} />
-        </StyledTabList>
+        <div>
+          <StyledTabList role="tablist" aria-label="Job tabs" onKeyDown={e => onKeyDown(e)}>
+            {jobsData &&
+              jobsData.map(({ node }, i) => {
+                const { company, title, logo } = node.frontmatter;
+                return (
+                  <StyledTabButton
+                    key={i}
+                    isActive={activeTabId === i}
+                    onClick={() => setActiveTabId(i)}
+                    ref={el => (tabs.current[i] = el)}
+                    id={`tab-${i}`}
+                    role="tab"
+                    tabIndex={activeTabId === i ? '0' : '-1'}
+                    aria-selected={activeTabId === i ? true : false}
+                    aria-controls={`panel-${i}`}>
+                    <CompanyLogo logo={logo} company={company} size={40} />
+                    <span className="tab-text">
+                      <span className="tab-company">{company}</span>
+                      <span className="tab-role">{title}</span>
+                    </span>
+                  </StyledTabButton>
+                );
+              })}
+            <StyledHighlight activeTabId={activeTabId} />
+          </StyledTabList>
+          <RobotBuddy topic={activeTabId} />
+        </div>
 
         <StyledTabPanels>
           {jobsData &&
