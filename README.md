@@ -15,6 +15,7 @@ The layout and visual language started from Brittany Chiang's [v4](https://githu
 - **Trilingual content** (English, Portuguese, Spanish) for both UI strings and long-form content (jobs, degrees, projects, blog posts).
 - **Content-driven sections** — jobs, academic degrees/certifications/courses, projects and blog posts are Markdown files under `content/`, not hardcoded JSX.
 - An **interactive 3D planet** (three.js) in the Languages section: a 3D Igor runs on it and says hello in the chosen language. A second view brings the line-drawn world map (d3-geo + Canvas) that unrolls from a globe into a flat map. Ported from [Orbit Delivery Hero](https://21st.dev/@fadeichev2121/components/orbit-delivery-hero).
+- A **glass cube lit from inside** (WebGL 2 ray tracing) in the Contact section, with eight light colors. Ported from [Glass Cube](https://21st.dev/@vilqor/components/glass-cube).
 - A full-page **animated particle background** that reacts to the mouse and to the active theme.
 - A blog ("**Pensieve**") with tag pages, syntax-highlighted code blocks, and RSS/sitemap generation.
 
