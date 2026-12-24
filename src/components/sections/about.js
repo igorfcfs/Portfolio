@@ -11,6 +11,7 @@ import AsciiFlag from '../ascii-flag';
 import AutismInfinity, { AUTISM_SPECTRUM_COLORS } from '../autism-infinity';
 import GiftednessSymbol from '../giftedness-symbol';
 import WordSpider from '../word-spider';
+import PhotoShards from '../photo-shards';
 
 const StyledAboutSection = styled.section`
   max-width: 900px;
@@ -363,6 +364,7 @@ const About = () => {
                 alt={intl.formatMessage({ id: 'about_photo_alt' })}
               />
             </div>
+            <PhotoShards />
           </div>
 
           <AsciiFlag />
