@@ -289,16 +289,19 @@ const GlobeCanvas = ({ targetCoords }) => {
       animationFrameId = requestAnimationFrame(render);
     };
 
-    // Draw only while the globe is on screen.
-    const observer = new IntersectionObserver(([entry]) => {
+    // Draw only while the globe is on screen. A callback that was already queued
+    // can still arrive after cleanup, so it must not restart the loop.
+    let disposed = false;
+    const observer = new IntersectionObserver(entries => {
       cancelAnimationFrame(animationFrameId);
-      if (entry.isIntersecting) {
+      if (!disposed && entries[entries.length - 1].isIntersecting) {
         render();
       }
     });
     observer.observe(canvas);
 
     return () => {
+      disposed = true;
       observer.disconnect();
       cancelAnimationFrame(animationFrameId);
     };

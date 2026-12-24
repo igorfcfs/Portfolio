@@ -41,7 +41,9 @@ const RobotHero = () => {
     if (!shouldRender || !holderRef.current) {
       return undefined;
     }
-    const observer = new IntersectionObserver(([entry]) => setActive(entry.isIntersecting));
+    const observer = new IntersectionObserver(entries =>
+      setActive(entries[entries.length - 1].isIntersecting)
+    );
     observer.observe(holderRef.current);
     return () => observer.disconnect();
   }, [shouldRender]);
