@@ -245,9 +245,9 @@ const SkillsStrip = () => (
   </SkillsContainer>
 );
 
-// The band of cards, or the same technologies compacted into a sphere.
+// A sphere with the technologies, or a band of cards with the same ones.
 const Skills = () => {
-  const [isCloud, setIsCloud] = useState(false);
+  const [isCloud, setIsCloud] = useState(true);
   const intl = useIntl();
 
   return (

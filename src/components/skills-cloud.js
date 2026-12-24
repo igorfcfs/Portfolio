@@ -254,16 +254,28 @@ const SkillsCloud = ({ skills }) => {
     };
 
     resize();
-    Promise.all(
-      Array.from(listRef.current.querySelectorAll('svg')).map(svg =>
-        loadIcon(svg, bitmapSize).catch(() => null),
-      ),
-    ).then(loaded => {
-      if (!disposed) {
-        images = loaded;
-        paintBitmaps();
-      }
-    });
+    const loadIcons = () =>
+      Promise.all(
+        Array.from(listRef.current.querySelectorAll('svg')).map(svg =>
+          loadIcon(svg, bitmapSize).catch(() => null),
+        ),
+      ).then(loaded => {
+        if (!disposed) {
+          images = loaded;
+          paintBitmaps();
+        }
+      });
+    // Not while the page opens: just before the sphere comes into view.
+    const nearby = new IntersectionObserver(
+      entries => {
+        if (entries.some(({ isIntersecting }) => isIntersecting)) {
+          nearby.disconnect();
+          loadIcons();
+        }
+      },
+      { rootMargin: '600px' },
+    );
+    nearby.observe(canvas);
 
     const observer = new IntersectionObserver(entries => {
       visible = entries[entries.length - 1].isIntersecting;
@@ -287,6 +299,7 @@ const SkillsCloud = ({ skills }) => {
       disposed = true;
       cancelAnimationFrame(frame);
       observer.disconnect();
+      nearby.disconnect();
       themeObserver.disconnect();
       canvas.removeEventListener('pointermove', onHover);
       canvas.removeEventListener('pointerleave', onLeave);
