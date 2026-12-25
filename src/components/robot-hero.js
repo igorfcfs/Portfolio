@@ -56,6 +56,14 @@ const Stage = styled.div`
 `;
 
 const MAX_RETRIES = 2; // after the browser takes the WebGL context away
+// Left alone, the scene looks up at a mouse that is right on its face, because
+// it was made for another framing. These heights, as shares of the canvas, move
+// the mouse that it sees: on the face it looks straight ahead, and below the
+// face it lowers its head more.
+const FACE = 0.23; // where the face is
+const AHEAD = 0.45; // the height that makes it look straight ahead
+const LOWER = 1.6;
+const LOWEST = 1.6; // any lower and its chin goes into its chest
 const WIDE = '(min-width: 1081px)';
 
 // Waits until the page has loaded and has nothing urgent to do, so the robot
@@ -172,7 +180,11 @@ const RobotHero = () => {
     // lets the mouse through to the page. So it gets a copy of each move.
     const onMove = event => {
       if (loaded && running && event.pointerType !== 'touch') {
-        const { clientX, clientY, pointerId, pointerType } = event;
+        const { clientX, pointerId, pointerType } = event;
+        const { top, height } = canvas.getBoundingClientRect();
+        const fromFace = (event.clientY - top) / height - FACE;
+        const aim = AHEAD + fromFace * (fromFace > 0 ? LOWER : 1);
+        const clientY = top + height * Math.min(aim, LOWEST);
         canvas.dispatchEvent(
           new PointerEvent('pointermove', { clientX, clientY, pointerId, pointerType }),
         );
