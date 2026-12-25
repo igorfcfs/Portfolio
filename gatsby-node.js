@@ -139,7 +139,7 @@ const useSafeAssetHash = rule => {
     use: rule.use.map(use =>
       use && fileOrUrlLoader.test(use.loader || '')
         ? { ...use, options: { ...use.options, name: SAFE_HASH_NAME } }
-        : use
+        : use,
     ),
   };
 };
@@ -168,16 +168,7 @@ exports.onCreateWebpackConfig = ({ stage, loaders, actions, getConfig }) => {
             use: loaders.null(),
           },
           {
-            // Only the fiber/drei wrappers touch browser-only APIs (canvas,
-            // WebGL context) at module scope. Bare `three` is pure JS/math
-            // (Curve, Vector3, materials) and robot-hero.js constructs a
-            // number of THREE.* instances at module scope, so it must stay
-            // real during SSR or those constructions throw.
-            test: /@react-three[\\/](fiber|drei)/,
-            use: loaders.null(),
-          },
-          {
-            test: /@use-gesture/,
+            test: /@splinetool/,
             use: loaders.null(),
           },
         ],
@@ -201,7 +192,7 @@ exports.onCreateWebpackConfig = ({ stage, loaders, actions, getConfig }) => {
     plugins: [
       new webpack.ContextReplacementPlugin(
         /@formatjs[\\/]intl-(pluralrules|relativetimeformat)[\\/]locale-data/,
-        /^\.\/(en|pt|es|zh)(\.js)?$/
+        /^\.\/(en|pt|es|zh)(\.js)?$/,
       ),
     ],
   });

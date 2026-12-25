@@ -44,7 +44,8 @@ const variables = css`
        background already gives the near-white chassis contrast for free,
        so the glow stays subtle there; the light theme needs it at full
        strength since the chassis nearly matches the page background. */
-    --robot-stage-opacity: 0.5;
+    --robot-light: rgba(125, 211, 252, 0.34);
+    --robot-light-far: rgba(56, 189, 248, 0.12);
 
     --ham-before: top 0.1s ease-in 0.25s, opacity 0.1s ease-in;
     --ham-before-active: top 0.1s ease-out, opacity 0.1s ease-out 0.12s;
@@ -57,7 +58,8 @@ const variables = css`
   :root[data-theme='light'] {
     ${toCssVars(palette.light)}
 
-    --robot-stage-opacity: 1;
+    --robot-light: rgba(56, 189, 248, 0.3);
+    --robot-light-far: rgba(56, 189, 248, 0.1);
   }
 `;
 

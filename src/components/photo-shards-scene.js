@@ -14,7 +14,6 @@
 const FOCUS_X = 0.5;
 const FOCUS_Y = 0.62; // the face
 const REACH = 0.36; // radius around the pointer where shards lift
-const CORNER = 0.04; // radius of the photo's corners
 const THICKNESS = 0.014;
 const GROW = 1.006; // overlap that hides the seams between flat shards
 const CAMERA = 3.2;
@@ -26,12 +25,13 @@ const clamp01 = value => Math.min(1, Math.max(0, value));
 
 const ROUNDED = /* glsl */ `
 uniform float uHeight;
+uniform float uCorner;
 
 // 1 inside the photo's rounded frame, 0 outside
 float framed(vec2 uv) {
   vec2 size = vec2(0.5, 0.5 * uHeight);
-  vec2 q = abs(vec2(uv.x, uv.y * uHeight) - size) - size + ${CORNER.toFixed(3)};
-  float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - ${CORNER.toFixed(3)};
+  vec2 q = abs(vec2(uv.x, uv.y * uHeight) - size) - size + uCorner;
+  float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - uCorner;
   return clamp(0.5 - d / max(fwidth(d), 1e-5), 0.0, 1.0);
 }`;
 
@@ -360,6 +360,7 @@ const createPhotoShards = (canvas, { photo, under, glow, reducedMotion, onLive }
   let burst = 0;
   let tone = 1;
   let live = false;
+  let corner = 0;
   let open = false;
   let wave = -1;
   let reduced = reducedMotion;
@@ -630,6 +631,7 @@ const createPhotoShards = (canvas, { photo, under, glow, reducedMotion, onLive }
     gl.uniform2f(u.uLean, leanX, leanY);
     gl.uniform3fv(u.uGlow, glow);
     gl.uniform1f(u.uHeight, height);
+    gl.uniform1f(u.uCorner, corner);
     gl.uniform1f(u.uHover, hover);
     gl.uniform1f(u.uBurst, burst);
     gl.bindVertexArray(backVao);
@@ -645,6 +647,7 @@ const createPhotoShards = (canvas, { photo, under, glow, reducedMotion, onLive }
     gl.uniform3fv(u.uGlow, glow);
     gl.uniform2f(u.uLean, leanX, leanY);
     gl.uniform1f(u.uHeight, height);
+    gl.uniform1f(u.uCorner, corner);
     gl.uniform1f(u.uTone, tone);
     gl.bindVertexArray(glassVao);
     order.sort((a, b) => a.z - b.z);
@@ -693,8 +696,10 @@ const createPhotoShards = (canvas, { photo, under, glow, reducedMotion, onLive }
 
   return {
     // `margins`: how far the canvas goes beyond the photo, as shares of the
-    // photo's width. `width`: the photo's width in screen pixels.
-    resize(width, margins, sparkCanvas) {
+    // photo's width. `width`: the photo's width in screen pixels. `radius`: of
+    // the photo's corners, as a share of its width.
+    resize(width, margins, radius, sparkCanvas) {
+      corner = radius;
       pad = margins;
       if (pixels !== width) {
         pixels = width;

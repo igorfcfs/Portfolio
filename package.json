@@ -35,8 +35,7 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.21.0",
-    "@react-three/drei": "^9.122.0",
-    "@react-three/fiber": "^8.18.0",
+    "@splinetool/runtime": "2.0.259",
     "animejs": "^3.2.2",
     "babel-plugin-styled-components": "^2.3.0",
     "d3-force": "^3.0.1",

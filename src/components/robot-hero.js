@@ -1,61 +1,218 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { withPrefix } from 'gatsby';
+import styled from 'styled-components';
 import { usePrefersReducedMotion } from '@hooks';
 
-// Decorative and desktop-only: nothing is rendered on the server, on narrow
-// viewports or with reduced motion. The 3D scene (three.js and friends) is a
-// separate chunk that is only downloaded when it is really going to be shown.
+/*
+ * The robot of the hero section: it comes close, steps back and then follows
+ * the mouse with its head and body. Wide screens only.
+ *
+ * Scene from "Spline Scene" by serafimcloud,
+ * https://21st.dev/@serafimcloud/components/splite
+ * The scene and the player's two WebAssembly files are served by the site
+ * itself (static/robot). The .wasm files come from the build folder of
+ * @splinetool/runtime: copy them again when that package changes version.
+ */
+
+const Stage = styled.div`
+  position: relative;
+  width: 100%;
+  height: 100%;
+
+  /* a light behind it, or its black body would sink into the dark theme */
+  &:before {
+    content: '';
+    position: absolute;
+    inset: -4% 4% 6%;
+    background: radial-gradient(
+      closest-side,
+      var(--robot-light),
+      var(--robot-light-far) 55%,
+      transparent
+    );
+  }
+
+  .view {
+    position: absolute;
+    inset: 0;
+    /* its legs end at the scene's lower edge: fade them out */
+    mask-image: linear-gradient(#000 78%, transparent 98%);
+    opacity: 0;
+    transition: opacity 0.6s ease;
+  }
+
+  &.is-ready .view {
+    opacity: 1;
+  }
+
+  canvas,
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    filter: none; /* images without alt text are blurred site-wide */
+  }
+`;
+
+const MAX_RETRIES = 2; // after the browser takes the WebGL context away
+const WIDE = '(min-width: 1081px)';
+
+// Waits until the page has loaded and has nothing urgent to do, so the robot
+// never delays the text.
+const whenIdle = callback => {
+  let idle = 0;
+  const wait = () => {
+    idle = window.requestIdleCallback
+      ? window.requestIdleCallback(callback, { timeout: 3000 })
+      : window.setTimeout(callback, 800);
+  };
+  if (document.readyState === 'complete') {
+    wait();
+  } else {
+    window.addEventListener('load', wait, { once: true });
+  }
+  return () => {
+    window.removeEventListener('load', wait);
+    if (window.cancelIdleCallback) {
+      window.cancelIdleCallback(idle);
+    } else {
+      window.clearTimeout(idle);
+    }
+  };
+};
+
 const RobotHero = () => {
-  const holderRef = useRef(null);
+  const stageRef = useRef(null);
   const [isWide, setIsWide] = useState(false);
-  const [Scene, setScene] = useState(null);
-  const [active, setActive] = useState(true);
-  const prefersReducedMotion = usePrefersReducedMotion();
-  const shouldRender = isWide && !prefersReducedMotion;
+  const [ready, setReady] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const reduced = usePrefersReducedMotion();
+  const moves = isWide && !reduced;
 
   useEffect(() => {
-    const checkSize = () => setIsWide(window.innerWidth > 1080);
-    checkSize();
-    window.addEventListener('resize', checkSize);
-    return () => window.removeEventListener('resize', checkSize);
+    const query = window.matchMedia(WIDE);
+    const check = () => setIsWide(query.matches);
+    check();
+    query.addEventListener('change', check);
+    return () => query.removeEventListener('change', check);
   }, []);
 
   useEffect(() => {
-    if (!shouldRender || Scene) {
+    if (!moves) {
       return undefined;
     }
-    let cancelled = false;
-    import('./robot-hero-scene')
-      .then(module => {
-        if (!cancelled) {
-          setScene(() => module.default);
+    const stage = stageRef.current;
+    const canvas = stage.querySelector('canvas');
+    let app = null;
+    let loaded = false;
+    let disposed = false;
+    let visible = true;
+    let running = true;
+
+    // Draws only while the hero is on screen.
+    const sync = () => {
+      const run = visible && !document.hidden;
+      if (loaded && !disposed && run !== running) {
+        running = run;
+        if (run) {
+          app.play();
+        } else {
+          app.stop();
         }
-      })
-      .catch(error => console.warn('[robot-hero] scene failed to load:', error && error.message));
-    return () => {
-      cancelled = true;
+      }
     };
-  }, [shouldRender, Scene]);
 
-  // Stop drawing while the hero is off screen.
-  useEffect(() => {
-    if (!shouldRender || !holderRef.current) {
-      return undefined;
-    }
-    const observer = new IntersectionObserver(entries =>
-      setActive(entries[entries.length - 1].isIntersecting)
-    );
-    observer.observe(holderRef.current);
-    return () => observer.disconnect();
-  }, [shouldRender]);
+    const drop = () => {
+      loaded = false;
+      if (app) {
+        app.dispose();
+        app = null;
+      }
+    };
 
-  if (!shouldRender) {
+    const load = async () => {
+      try {
+        const [{ Application }, scene] = await Promise.all([
+          import('@splinetool/runtime'),
+          fetch(withPrefix('/robot/scene.splinecode')).then(response => {
+            if (!response.ok) {
+              throw new Error(`scene: ${response.status}`);
+            }
+            return response.arrayBuffer();
+          }),
+        ]);
+        if (disposed) {
+          return;
+        }
+        app = new Application(canvas, { renderer: 'webgl', wasmPath: withPrefix('/robot/') });
+        await app.start(scene);
+        if (disposed) {
+          drop();
+          return;
+        }
+        loaded = true;
+        setReady(true);
+        sync();
+      } catch (error) {
+        // Decoration only: without it the hero is just its text.
+        drop();
+        console.warn('[robot-hero] scene failed to load:', error && error.message);
+      }
+    };
+    const cancel = whenIdle(load);
+
+    const seen = new IntersectionObserver(entries => {
+      visible = entries[entries.length - 1].isIntersecting;
+      sync();
+    });
+    seen.observe(stage);
+    document.addEventListener('visibilitychange', sync);
+    // The player only hears a mouse that is over its canvas, and this canvas
+    // lets the mouse through to the page. So it gets a copy of each move.
+    const onMove = event => {
+      if (loaded && running && event.pointerType !== 'touch') {
+        const { clientX, clientY, pointerId, pointerType } = event;
+        canvas.dispatchEvent(
+          new PointerEvent('pointermove', { clientX, clientY, pointerId, pointerType }),
+        );
+      }
+    };
+    window.addEventListener('pointermove', onMove, { passive: true });
+    const onLost = () => {
+      setReady(false);
+      if (loaded) {
+        drop();
+      }
+      // a lost canvas cannot be used again: start over on a new one
+      setAttempt(count => Math.min(count + 1, MAX_RETRIES));
+    };
+    canvas.addEventListener('webglcontextlost', onLost);
+
+    return () => {
+      disposed = true;
+      cancel();
+      seen.disconnect();
+      document.removeEventListener('visibilitychange', sync);
+      window.removeEventListener('pointermove', onMove);
+      canvas.removeEventListener('webglcontextlost', onLost);
+      setReady(false);
+      if (loaded) {
+        drop();
+      }
+    };
+  }, [moves, attempt]);
+
+  if (!isWide) {
     return null;
   }
 
   return (
-    <div ref={holderRef} style={{ width: '100%', height: '100%' }}>
-      {Scene && <Scene active={active} />}
-    </div>
+    <Stage ref={stageRef} className={ready || reduced ? 'is-ready' : ''} aria-hidden="true">
+      <div className="view">
+        {reduced ? <img src={withPrefix('/robot/still.webp')} alt="" /> : <canvas key={attempt} />}
+      </div>
+    </Stage>
   );
 };
 
