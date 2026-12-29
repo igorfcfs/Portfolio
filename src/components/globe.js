@@ -37,7 +37,7 @@ const Stage = styled.div`
   border-radius: 12px;
   overflow: hidden;
   cursor: grab;
-  /* Vertical swipes scroll the page; horizontal ones turn the planet. */
+  /* Around the planet, vertical swipes scroll the page (see Grip). */
   touch-action: pan-y;
   user-select: none;
 
@@ -158,6 +158,17 @@ const Reading = styled.div`
   }
 `;
 
+// The planet's disc: a finger on it turns the planet in every direction, while
+// the rest of the stage still scrolls the page. The round corners count for
+// touches too. Sized by the scene.
+const Grip = styled.div`
+  position: absolute;
+  left: 50%;
+  border-radius: 50%;
+  transform: translateX(-50%);
+  touch-action: none;
+`;
+
 const Views = styled.div`
   position: absolute;
   top: 16px;
@@ -199,6 +210,7 @@ const Globe = ({ language }) => {
   const stageRef = useRef(null);
   const canvasRef = useRef(null);
   const sceneRef = useRef(null);
+  const gripRef = useRef(null);
   const pointer = useRef(null);
   const reducedRef = useRef(reduced);
   const syncRef = useRef(null);
@@ -233,7 +245,13 @@ const Globe = ({ language }) => {
     syncRef.current = sync;
     const resize = () => {
       if (scene) {
-        const { head, aside, drop } = scene.resize(stage.clientWidth || 1, stage.clientHeight || 1);
+        const { head, aside, drop, disc } = scene.resize(stage.clientWidth || 1, stage.clientHeight || 1);
+        const grip = gripRef.current;
+        if (grip) {
+          grip.style.width = `${disc.size}px`;
+          grip.style.height = `${disc.size}px`;
+          grip.style.bottom = `${disc.bottom}px`;
+        }
         stage.style.setProperty('--head', `${Math.round(head)}px`);
         stage.style.setProperty('--aside', `${Math.round(aside)}px`);
         stage.style.setProperty('--drop', `${Math.round(drop)}px`);
@@ -382,9 +400,7 @@ const Globe = ({ language }) => {
       return;
     }
     const k = 2.6 / event.currentTarget.clientWidth;
-    // On touch screens a vertical move is a page scroll, so it must not tilt.
-    const dy = event.pointerType === 'touch' ? 0 : event.clientY - from.y;
-    sceneRef.current.turn((event.clientX - from.x) * k, dy * k * 0.7);
+    sceneRef.current.turn((event.clientX - from.x) * k, (event.clientY - from.y) * k * 0.7);
     from.x = event.clientX;
     from.y = event.clientY;
   };
@@ -419,6 +435,7 @@ const Globe = ({ language }) => {
     >
       <img src={withPrefix('/globe/poster.webp')} alt="" loading="lazy" draggable="false" />
       <canvas ref={canvasRef} aria-hidden="true" />
+      <Grip ref={gripRef} aria-hidden="true" />
       <Bubble $shown={ready && shown} aria-hidden="true" lang={greeting ? greeting.id : undefined}>
         {greeting && greeting.hello}
       </Bubble>
