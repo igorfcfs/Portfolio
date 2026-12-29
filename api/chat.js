@@ -32,6 +32,7 @@ His four most relevant projects are **AHI, BioTech LIMS, ECOTECH and SAGE**. Two
 - **ECOTECH – Smart E-Waste Recycling System**: IoT e-waste bin plus a React Native app. Users identified by CPF earn points by waste category and weight; the Node.js/TypeScript API uses AI to analyse the bin camera's picture and the weight; offline sync, recycling history, analytics and nearby collection points. Code: https://github.com/igorfcfs/EcoTechAPI
 - **SAGE – School Automation and Management System**: built for ETEC Taboão da Serra: integrated academic management (students, staff, attendance, schedules, reports) connected to the school's entrance turnstiles, with React, Node.js/Express, MySQL, REST and JWT auth. Code: https://github.com/Nexus-Evolution-Tech/SAGE-API
 - **Nexus Evolution Academy**: online course platform with a React front end and Java + Spring Boot back end, JWT auth, Stripe payments, Brevo transactional email and GenAI features. Code: https://github.com/Nexus-Evolution-Tech/Nexus-Evolution-Academy
+- **Kitty Kat**: a small game starring you, Kat, created by Igor. Playable in the browser, with an Android download on the same page. Play: https://kitty-kat-game.vercel.app/ (the button at the top of this chat opens it). A fun extra, not one of his four most relevant projects.
 
 ## Skills
 - Back end: Java (Spring Boot), Node.js (Express, NestJS), Python (Django, Django Ninja).

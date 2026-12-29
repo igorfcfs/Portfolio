@@ -574,6 +574,8 @@ const createGlobeScene = async (canvas, { base, lite, reducedMotion, onRadius, o
         head: height - below - (HEAD + REACH) * zoom,
         aside: -LANDING.x * zoom,
         drop: (PLANET - LANDING.y - MOON) * zoom,
+        // The disc the planet fills, for the finger to grab.
+        disc: { size: 2 * REACH * zoom, bottom: below },
       };
     },
     halt(value) {

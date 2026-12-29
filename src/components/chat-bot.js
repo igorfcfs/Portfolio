@@ -122,6 +122,15 @@ const HEADER_BY_LOCALE = {
   zh: { role: 'Katherine · Igor 的 AI 助手', online: '在线', avatar: 'Kat，助手的小猫吉祥物' },
 };
 
+// Kat's own game (platformer, runs in the browser). Kat is the one inviting.
+const GAME_URL = 'https://kitty-kat-game.vercel.app/';
+const GAME_BY_LOCALE = {
+  pt: { title: 'Vem jogar comigo!', subtitle: 'Kitty Kat, o jogo da Kat', newTab: 'abre em nova aba' },
+  en: { title: 'Come play with me!', subtitle: "Kitty Kat, Kat's own game", newTab: 'opens in a new tab' },
+  es: { title: '¡Ven a jugar conmigo!', subtitle: 'Kitty Kat, el juego de Kat', newTab: 'se abre en una pestaña nueva' },
+  zh: { title: '来和我一起玩吧！', subtitle: 'Kitty Kat，Kat 的游戏', newTab: '在新标签页中打开' },
+};
+
 // ---------------------------------------------------------------------------
 // Animations
 // ---------------------------------------------------------------------------
@@ -417,6 +426,73 @@ const PanelHeader = styled.div`
   }
 `;
 
+// Invitation to Kat's game, pinned under the header so it stays in view
+// however long the conversation gets.
+const GameCta = styled.a`
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 10px 16px 0;
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: var(--kat-solid);
+  color: #fff;
+  flex-shrink: 0;
+  box-shadow: 0 6px 18px rgba(255, 95, 162, 0.3);
+  transition: var(--transition);
+
+  &:hover,
+  &:focus-visible {
+    color: #fff;
+    transform: translateY(-2px);
+    box-shadow: 0 10px 24px rgba(255, 95, 162, 0.45);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--kat-pink);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+
+    &:hover,
+    &:focus-visible {
+      transform: none;
+    }
+  }
+
+  /* Global styles fill every icon; these are line drawings. */
+  && svg {
+    width: 26px;
+    height: 26px;
+    flex-shrink: 0;
+    fill: none;
+  }
+
+  .game-text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1.3;
+  }
+
+  .game-title {
+    font-size: var(--fz-sm);
+    font-weight: 700;
+  }
+
+  .game-subtitle {
+    font-size: 12px;
+  }
+
+  && .arrow {
+    width: 18px;
+    height: 18px;
+  }
+`;
+
 const MessageList = styled.div`
   flex: 1;
   overflow-y: auto;
@@ -646,6 +722,23 @@ const CloseIcon = () => (
   </svg>
 );
 
+const GamepadIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <rect x="2" y="6" width="20" height="12" rx="6" />
+    <line x1="6" y1="12" x2="10" y2="12" />
+    <line x1="8" y1="10" x2="8" y2="14" />
+    <line x1="15" y1="13" x2="15.01" y2="13" />
+    <line x1="18" y1="11" x2="18.01" y2="11" />
+  </svg>
+);
+
+const ArrowIcon = () => (
+  <svg className="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <line x1="7" y1="17" x2="17" y2="7" />
+    <polyline points="8 7 17 7 17 16" />
+  </svg>
+);
+
 const SendIcon = () => (
   <svg viewBox="0 0 24 24" fill="currentColor">
     <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z" />
@@ -741,6 +834,7 @@ const ChatBot = () => {
   const label = LABEL_BY_LOCALE[locale] || LABEL_BY_LOCALE.en;
   const errors = ERROR_BY_LOCALE[locale] || ERROR_BY_LOCALE.en;
   const header = HEADER_BY_LOCALE[locale] || HEADER_BY_LOCALE.en;
+  const game = GAME_BY_LOCALE[locale] || GAME_BY_LOCALE.en;
 
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState([{ role: 'assistant', content: welcomeContent }]);
@@ -983,6 +1077,19 @@ const ChatBot = () => {
                 <CloseIcon />
               </button>
             </PanelHeader>
+
+            <GameCta
+              href={GAME_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`${game.title} ${game.subtitle} (${game.newTab})`}>
+              <GamepadIcon />
+              <span className="game-text">
+                <span className="game-title">{game.title}</span>
+                <span className="game-subtitle">{game.subtitle}</span>
+              </span>
+              <ArrowIcon />
+            </GameCta>
 
             <div
               aria-live="polite"
