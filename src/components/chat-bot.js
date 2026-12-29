@@ -12,8 +12,9 @@ const ENDPOINT =
     ? 'http://localhost:3001'
     : '/api/chat';
 
-// Topic chips: a short label, and the full question that is sent. They come
-// back after every answer, so the visitor can always jump to another topic.
+// Topic chips: a short label, and the full question that is sent. They greet the
+// visitor; once the conversation starts they fold behind a button, so that
+// Kat's answers get the room.
 const topics = list => list.map(([label, question]) => ({ label, question }));
 const SUGGESTIONS_BY_LOCALE = {
   pt: topics([
@@ -105,10 +106,10 @@ const ERROR_BY_LOCALE = {
 };
 
 const LABEL_BY_LOCALE = {
-  pt: { title: 'Fale com a Kat', subtitle: 'Assistente de IA do Igor', topics: 'Tópicos' },
-  en: { title: 'Chat with Kat', subtitle: "Igor's AI assistant", topics: 'Topics' },
-  es: { title: 'Habla con Kat', subtitle: 'Asistente de IA de Igor', topics: 'Temas' },
-  zh: { title: '与 Kat 对话', subtitle: 'Igor 的 AI 助手', topics: '话题' },
+  pt: { title: 'Fale com a Kat', subtitle: 'Assistente de IA do Igor', topics: 'Tópicos', show: 'Ver tópicos', hide: 'Ocultar tópicos' },
+  en: { title: 'Chat with Kat', subtitle: "Igor's AI assistant", topics: 'Topics', show: 'Show topics', hide: 'Hide topics' },
+  es: { title: 'Habla con Kat', subtitle: 'Asistente de IA de Igor', topics: 'Temas', show: 'Ver temas', hide: 'Ocultar temas' },
+  zh: { title: '与 Kat 对话', subtitle: 'Igor 的 AI 助手', topics: '话题', show: '显示话题', hide: '隐藏话题' },
 };
 
 const HEADER_BY_LOCALE = {
@@ -153,6 +154,11 @@ const labelSlide = keyframes`
 // ---------------------------------------------------------------------------
 // Styled components
 // ---------------------------------------------------------------------------
+// Computer screens too short for Kat to sit on top of the panel without
+// covering the site's menu: there she sits inside the panel's header.
+// 950px = nav (100px) + Kat (82px) + panel (760px) + bottom offset (8px).
+const KAT_IN_HEADER = '@media (min-width: 481px) and (max-height: 949px)';
+
 const Wrapper = styled.div`
   position: fixed;
   /* low enough that Kat stays below the email in the right-hand column */
@@ -192,6 +198,12 @@ const ToggleBtnWrapper = styled.div`
   display: flex;
   align-items: center;
   gap: 10px;
+
+  /* On a computer the header's own close button is enough: the round one
+     would take height away from the conversation. */
+  @media (min-width: 481px) {
+    display: ${({ $open }) => ($open ? 'none' : 'flex')};
+  }
 `;
 
 const BtnLabel = styled.div`
@@ -332,17 +344,29 @@ const PanelShell = styled.div`
     z-index: 0;
     cursor: pointer;
   }
+
+  ${KAT_IN_HEADER} {
+    padding-top: 0;
+
+    .perched {
+      top: 5px;
+      left: 10px;
+      width: 108px;
+      z-index: 2;
+      /* some clips crop her feet: cut the frame at the header's edge */
+      clip-path: inset(0 0 11% 0);
+    }
+  }
 `;
 
 const Panel = styled.div`
   position: relative;
   z-index: 1;
-  width: 360px;
-  /* Never exceed the viewport: subtract Kat peeking over the top (82px),
-     the toggle button (62px), the gap (12px), the wrapper's bottom
-     offset (32px) and a top safety margin (~24px). */
-  height: 560px;
-  max-height: calc(100vh - 212px);
+  width: min(500px, calc(100vw - 64px));
+  /* Never reach the site's menu: subtract the nav (100px), the wrapper's
+     bottom offset (8px) and a small margin (4px). */
+  height: 760px;
+  max-height: calc(100vh - 112px);
   display: flex;
   flex-direction: column;
   background: var(--light-navy);
@@ -368,6 +392,11 @@ const PanelHeader = styled.div`
   background: var(--navy);
   border-bottom: 1px solid var(--lightest-navy);
   flex-shrink: 0;
+
+  ${KAT_IN_HEADER} {
+    min-height: 86px;
+    padding-left: 122px;
+  }
 
   .info {
     flex: 1;
@@ -518,6 +547,12 @@ const Bubble = styled.div`
   line-height: 1.55;
   word-break: break-word;
 
+  @media (min-width: 481px) {
+    max-width: 92%;
+    font-size: 17px;
+    line-height: 1.6;
+  }
+
   p {
     margin: 0 0 8px;
     &:last-child {
@@ -628,6 +663,40 @@ const SuggestionChip = styled.button`
   }
 `;
 
+const TopicsToggle = styled.button`
+  display: flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 6px;
+  margin: 0 16px;
+  padding: 6px 0;
+  border: none;
+  background: none;
+  color: var(--kat-ink);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  cursor: pointer;
+  flex-shrink: 0;
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--kat-pink);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  && svg {
+    width: 12px;
+    height: 12px;
+    fill: none;
+    transform: rotate(${({ $open }) => ($open ? '0deg' : '180deg')});
+  }
+`;
+
 const InputRow = styled.form`
   display: flex;
   align-items: flex-end;
@@ -735,6 +804,12 @@ const ArrowIcon = () => (
   </svg>
 );
 
+const ChevronIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <polyline points="6 9 12 15 18 9" />
+  </svg>
+);
+
 const SendIcon = () => (
   <svg viewBox="0 0 24 24" fill="currentColor">
     <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z" />
@@ -837,6 +912,9 @@ const ChatBot = () => {
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [streamingIdx, setStreamingIdx] = useState(-1);
+  const [topicsOpen, setTopicsOpen] = useState(false);
+  const started = messages.length > 1;
+  const answering = loading || streamingIdx !== -1;
   // Bumped on every exchange so Kat shows heart eyes (see kat-avatar.js).
   const [loveSignal, setLoveSignal] = useState(0);
   const love = () => setLoveSignal(n => n + 1);
@@ -897,6 +975,8 @@ const ChatBot = () => {
   const bottomRef = useRef(null);
   const inputRef = useRef(null);
   const newMsgRef = useRef(null);
+  const listRef = useRef(null);
+  const follow = useRef(false);
   const streamTimer = useRef(null);
 
   // Keyboard: closing hands focus back to Kat's button (the close buttons
@@ -949,11 +1029,30 @@ const ChatBot = () => {
     }
   }, [messages.length, loading]);
 
+  // The reply is still empty when it arrives, so there is nothing to scroll yet:
+  // while it is written, bring its first line up to the top of the list, unless
+  // the visitor scrolls by themselves.
+  useEffect(() => {
+    const list = listRef.current;
+    const msg = newMsgRef.current;
+    if (streamingIdx === -1 || !follow.current || !list || !msg) {
+      return;
+    }
+    const gap = msg.getBoundingClientRect().top - list.getBoundingClientRect().top - 12;
+    if (gap > 0) {
+      list.scrollTo({ top: list.scrollTop + gap, behavior: 'instant' });
+    }
+  }, [streamedText, streamingIdx]);
+  const stopFollowing = () => {
+    follow.current = false;
+  };
+
   // Reveal an assistant reply word-by-word at a readable pace.
   const streamReply = (fullText, index) => {
     if (streamTimer.current) clearTimeout(streamTimer.current);
     const tokens = fullText.split(/(\s+)/); // words + whitespace, order preserved
     let i = 0;
+    follow.current = true;
     setStreamingIdx(index);
     setStreamedText('');
     const step = () => {
@@ -1006,6 +1105,7 @@ const ChatBot = () => {
     const updated = [...messages, userMsg];
     setMessages(updated);
     setInput('');
+    setTopicsOpen(false);
     setLoading(true);
     setDanceSignal(n => n + 1);
     love();
@@ -1052,7 +1152,7 @@ const ChatBot = () => {
             className="perched"
             context="header"
             title={header.avatar}
-            dancing={loading || streamingIdx !== -1}
+            dancing={answering}
             danceSignal={danceSignal}
             loveSignal={loveSignal}
             activity={activity}
@@ -1099,7 +1199,11 @@ const ChatBot = () => {
               }}>
               <span key={announcement.id}>{announcement.text}</span>
             </div>
-            <MessageList>
+            <MessageList
+              ref={listRef}
+              onWheel={stopFollowing}
+              onTouchMove={stopFollowing}
+              onPointerDown={stopFollowing}>
               {messages.map((m, i) => {
                 const isLast = i === messages.length - 1;
                 const content = i === streamingIdx ? streamedText : m.content;
@@ -1120,7 +1224,18 @@ const ChatBot = () => {
               <div ref={bottomRef} />
             </MessageList>
 
-            {!loading && streamingIdx === -1 && (
+            {started && (
+              <TopicsToggle
+                type="button"
+                $open={topicsOpen}
+                aria-expanded={topicsOpen}
+                disabled={answering}
+                onClick={() => setTopicsOpen(!topicsOpen)}>
+                {topicsOpen ? label.hide : label.show}
+                <ChevronIcon />
+              </TopicsToggle>
+            )}
+            {!answering && (!started || topicsOpen) && (
               <SuggestionsRow role="group" aria-label={label.topics}>
                 {suggestions.map(s => (
                   <SuggestionChip
@@ -1160,7 +1275,7 @@ const ChatBot = () => {
         </PanelShell>
       )}
 
-      <ToggleBtnWrapper>
+      <ToggleBtnWrapper $open={open}>
         {!open && (
           // Pointer shortcut only: Kat's button next to it is the keyboard stop.
           <BtnLabel onClick={() => setOpen(true)} aria-hidden="true">
