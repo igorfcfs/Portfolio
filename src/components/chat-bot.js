@@ -158,6 +158,11 @@ const labelSlide = keyframes`
 // ---------------------------------------------------------------------------
 // Styled components
 // ---------------------------------------------------------------------------
+// Computer screens too short for Kat to sit on top of the panel without
+// covering the site's menu: there she sits inside the panel's header.
+// 950px = nav (100px) + Kat (82px) + panel (760px) + bottom offset (8px).
+const KAT_IN_HEADER = '@media (min-width: 481px) and (max-height: 949px)';
+
 const Wrapper = styled.div`
   position: fixed;
   /* low enough that Kat stays below the email in the right-hand column */
@@ -343,16 +348,29 @@ const PanelShell = styled.div`
     z-index: 0;
     cursor: pointer;
   }
+
+  ${KAT_IN_HEADER} {
+    padding-top: 0;
+
+    .perched {
+      top: 5px;
+      left: 10px;
+      width: 108px;
+      z-index: 2;
+      /* some clips crop her feet: cut the frame at the header's edge */
+      clip-path: inset(0 0 11% 0);
+    }
+  }
 `;
 
 const Panel = styled.div`
   position: relative;
   z-index: 1;
   width: min(500px, calc(100vw - 64px));
-  /* Never exceed the viewport: subtract Kat peeking over the top (82px),
-     the wrapper's bottom offset (8px) and a top margin (12px). */
+  /* Never reach the site's menu: subtract the nav (100px), the wrapper's
+     bottom offset (8px) and a small margin (4px). */
   height: 760px;
-  max-height: calc(100vh - 102px);
+  max-height: calc(100vh - 112px);
   display: flex;
   flex-direction: column;
   background: var(--light-navy);
@@ -378,6 +396,11 @@ const PanelHeader = styled.div`
   background: var(--navy);
   border-bottom: 1px solid var(--lightest-navy);
   flex-shrink: 0;
+
+  ${KAT_IN_HEADER} {
+    min-height: 86px;
+    padding-left: 122px;
+  }
 
   .info {
     flex: 1;
