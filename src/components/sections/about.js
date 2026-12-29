@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { StaticImage } from 'gatsby-plugin-image';
-import styled, { keyframes } from 'styled-components';
+import styled from 'styled-components';
 import { srConfig } from '@config';
 import sr from '@utils/sr';
 import { usePrefersReducedMotion } from '@hooks';
@@ -8,8 +8,6 @@ import { usePrefersReducedMotion } from '@hooks';
 import { FormattedMessage, useIntl } from 'gatsby-plugin-intl';
 import Skills from './skills';
 import AsciiFlag from '../ascii-flag';
-import AutismInfinity, { AUTISM_SPECTRUM_COLORS } from '../autism-infinity';
-import GiftednessSymbol from '../giftedness-symbol';
 import WordSpider from '../word-spider';
 import PhotoShards from '../photo-shards';
 
@@ -95,22 +93,6 @@ const StyledText = styled.div`
     }
   }
 `;
-const auraSpin = keyframes`
-  from {
-    transform: translate(-50%, -50%) rotate(0deg);
-  }
-  to {
-    transform: translate(-50%, -50%) rotate(360deg);
-  }
-`;
-
-// Same red → magenta order as the autism infinity symbol, closed back on red
-// so the conic gradient has no seam.
-const AURA_GRADIENT = `conic-gradient(from 0deg, ${[
-  ...AUTISM_SPECTRUM_COLORS,
-  AUTISM_SPECTRUM_COLORS[0],
-].join(', ')})`;
-
 const StyledPic = styled.div`
   position: relative;
   max-width: 300px;
@@ -120,7 +102,7 @@ const StyledPic = styled.div`
     width: 70%;
   }
 
-  /* The glow spills below the photo: keep the flag, symbol and motto above it. */
+  /* The shards fly out below the photo: keep the flag and motto above them. */
   > *:not(.photo) {
     position: relative;
     z-index: 1;
@@ -135,59 +117,13 @@ const StyledPic = styled.div`
     &:focus-within {
       transform: translateY(-6px);
 
+      .wrapper {
+        box-shadow: 0 30px 40px -20px var(--navy-shadow), 0 0 0 4px var(--accent-tint);
+      }
+
       .img {
         filter: none;
       }
-    }
-  }
-
-  /* Only transform is animated, so both layers stay on the compositor and
-     the blur is rasterized once instead of on every frame. */
-  .aura-glow,
-  .aura-ring:before {
-    content: '';
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    aspect-ratio: 1 / 1;
-    background: ${AURA_GRADIENT};
-    transform: translate(-50%, -50%);
-    animation: ${auraSpin} 9s linear infinite;
-    will-change: transform;
-    pointer-events: none;
-  }
-
-  .aura-glow {
-    z-index: -1;
-    /* kept small enough that the blur fades out inside the 50px column gap
-       and the phone's side margins, instead of tinting the text or being
-       cut by the page's overflow-x: hidden */
-    width: 112%;
-    border-radius: 50%;
-    filter: blur(20px);
-    opacity: 0.6;
-    animation-direction: reverse;
-    animation-duration: 14s;
-  }
-
-  .aura-ring {
-    position: absolute;
-    inset: -5px;
-    z-index: 0;
-    border-radius: 16px;
-    overflow: hidden;
-    pointer-events: none;
-
-    &:before {
-      /* square wider than the ring's diagonal, so its corners never show */
-      width: 200%;
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .aura-glow,
-    .aura-ring:before {
-      animation: none;
     }
   }
 
@@ -200,6 +136,7 @@ const StyledPic = styled.div`
     border-radius: 12px;
     overflow: hidden;
     background-color: var(--light-navy);
+    transition: var(--transition);
 
     .img {
       position: relative;
@@ -207,24 +144,6 @@ const StyledPic = styled.div`
       border-radius: 12px;
       filter: grayscale(20%) contrast(1.02);
       transition: var(--transition);
-    }
-  }
-
-  .symbols {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 20px;
-    margin-top: 26px;
-
-    svg {
-      width: auto;
-      height: 64px;
-    }
-
-    /* larger, so the icon in each of its 8 sectors stays legible */
-    .giftedness {
-      height: 112px;
     }
   }
 
@@ -352,8 +271,6 @@ const About = () => {
 
         <StyledPic>
           <div className="photo">
-            <span className="aura-glow" aria-hidden="true" />
-            <span className="aura-ring" aria-hidden="true" />
             <div className="wrapper">
               <StaticImage
                 className="img"
@@ -368,13 +285,6 @@ const About = () => {
           </div>
 
           <AsciiFlag />
-
-          <div className="symbols">
-            <AutismInfinity label={intl.formatMessage({ id: 'about_infinity_label' })} />
-            <GiftednessSymbol
-              className="giftedness"
-              label={intl.formatMessage({ id: 'about_giftedness_label' })} />
-          </div>
 
           <figure className="motto">
             <figcaption>
