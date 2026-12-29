@@ -197,6 +197,12 @@ const ToggleBtnWrapper = styled.div`
   display: flex;
   align-items: center;
   gap: 10px;
+
+  /* On a computer the header's own close button is enough: the round one
+     would take height away from the conversation. */
+  @media (min-width: 481px) {
+    display: ${({ $open }) => ($open ? 'none' : 'flex')};
+  }
 `;
 
 const BtnLabel = styled.div`
@@ -342,12 +348,11 @@ const PanelShell = styled.div`
 const Panel = styled.div`
   position: relative;
   z-index: 1;
-  width: 360px;
+  width: min(500px, calc(100vw - 64px));
   /* Never exceed the viewport: subtract Kat peeking over the top (82px),
-     the toggle button (62px), the gap (12px), the wrapper's bottom
-     offset (32px) and a top safety margin (~24px). */
-  height: 560px;
-  max-height: calc(100vh - 212px);
+     the wrapper's bottom offset (8px) and a top margin (12px). */
+  height: 760px;
+  max-height: calc(100vh - 102px);
   display: flex;
   flex-direction: column;
   background: var(--light-navy);
@@ -522,6 +527,12 @@ const Bubble = styled.div`
   font-size: var(--fz-sm);
   line-height: 1.55;
   word-break: break-word;
+
+  @media (min-width: 481px) {
+    max-width: 92%;
+    font-size: 17px;
+    line-height: 1.6;
+  }
 
   p {
     margin: 0 0 8px;
@@ -1245,7 +1256,7 @@ const ChatBot = () => {
         </PanelShell>
       )}
 
-      <ToggleBtnWrapper>
+      <ToggleBtnWrapper $open={open}>
         {!open && (
           // Pointer shortcut only: Kat's button next to it is the keyboard stop.
           <BtnLabel onClick={() => setOpen(true)} aria-hidden="true">
