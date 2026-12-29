@@ -25,7 +25,6 @@ const SUGGESTIONS_BY_LOCALE = {
     ['Idiomas', 'Quais idiomas o Igor fala?'],
     ['Estou contratando', 'Estou contratando: o Igor se encaixa na minha vaga?'],
     ['Proposta de IC', 'Tenho uma proposta de iniciação científica para o Igor.'],
-    ['Neurodivergência', 'O Igor tem alguma deficiência?'],
     ['Pretensão salarial', 'Qual é a pretensão salarial do Igor?'],
   ]),
   en: topics([
@@ -37,7 +36,6 @@ const SUGGESTIONS_BY_LOCALE = {
     ['Languages', 'Which languages does Igor speak?'],
     ["I'm hiring", "I'm hiring: is Igor a fit for my role?"],
     ['Research offer', 'I have an undergraduate research opportunity for Igor.'],
-    ['Neurodivergence', 'Does Igor have a disability?'],
     ['Salary', "What is Igor's salary expectation?"],
   ]),
   es: topics([
@@ -49,7 +47,6 @@ const SUGGESTIONS_BY_LOCALE = {
     ['Idiomas', '¿Qué idiomas habla Igor?'],
     ['Estoy contratando', 'Estoy contratando: ¿Igor encaja en mi vacante?'],
     ['Propuesta de investigación', 'Tengo una propuesta de iniciación científica para Igor.'],
-    ['Neurodivergencia', '¿Igor tiene alguna discapacidad?'],
     ['Pretensión salarial', '¿Cuál es la pretensión salarial de Igor?'],
   ]),
   zh: topics([
@@ -61,7 +58,6 @@ const SUGGESTIONS_BY_LOCALE = {
     ['语言', 'Igor会说哪些语言？'],
     ['我在招聘', '我在招聘：Igor适合我的职位吗？'],
     ['科研机会', '我有一个本科科研机会想邀请Igor。'],
-    ['神经多样性', 'Igor有残障吗？'],
     ['薪资期望', 'Igor的薪资期望是多少？'],
   ]),
 };
